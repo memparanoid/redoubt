@@ -8,7 +8,7 @@
 
 <h1 align="center">Project Insights</h1>
 
-<p align="center"><em>Generated on 2026-11-27 08:17</em></p>
+<p align="center"><em>Generated on 2026-11-29 11:09</em></p>
 
 ---
 
@@ -16,9 +16,9 @@
 
 | Metric | Coverage | Covered | Total |
 |--------|----------|---------|-------|
-| **Function** | **99.89%** | 887 | 888 |
-| **Line** | **99.74%** | 6,490 | 6,507 |
-| **Region** | **99.53%** | 9,356 | 9,400 |
+| **Function** | **99.89%** | 895 | 896 |
+| **Line** | **99.74%** | 6,512 | 6,529 |
+| **Region** | **99.53%** | 9,379 | 9,423 |
 | **Branch** | **97.51%** | 509 | 522 |
 
 ## Security Audit
@@ -29,19 +29,19 @@
 
 | Metric | Production | Tests | Total |
 |--------|------------|-------|-------|
-| **Code Lines** | 11,514 | 58,955 | 70,469 |
-| **Total Lines** | 15,988 | 81,107 | 97,095 |
-| **Files** | 191 | 367 | 558 |
-| **Comments** | 1,519 | - | 9,135 |
+| **Code Lines** | 11,563 | 59,155 | 70,718 |
+| **Total Lines** | 16,047 | 81,416 | 97,463 |
+| **Files** | 191 | 370 | 561 |
+| **Comments** | 1,520 | - | 9,173 |
 
-> **Test/Code Ratio:** `5.12x` — 58,955 test lines / 11,514 production lines
+> **Test/Code Ratio:** `5.12x` — 59,155 test lines / 11,563 production lines
 
 ## Tests
 
 | Metric | Count |
 |--------|-------|
-| **Total Tests** | 3,558 |
-| **Total Assertions** | 2,999 |
+| **Total Tests** | 3,575 |
+| **Total Assertions** | 3,017 |
 | **Assertions/Test** | 0.8 |
 | **Lines/Test** | 3.2 |
 
@@ -50,8 +50,8 @@
 
 | Macro | Count |
 |-------|-------|
-| `assert!` | 1,678 |
-| `assert_eq!` | 1,313 |
+| `assert!` | 1,685 |
+| `assert_eq!` | 1,324 |
 | `debug_assert!` | 5 |
 | `debug_assert_eq!` | 3 |
 
@@ -72,8 +72,8 @@
 | `redoubt-asm` | 12 | 1 |
 | `redoubt-buffer` | 340 | 142 |
 | `redoubt-codec` | 3 | 0 |
-| `redoubt-codec/core` | 1,693 | 388 |
-| `redoubt-codec/derive` | 288 | 88 |
+| `redoubt-codec/core` | 1,729 | 396 |
+| `redoubt-codec/derive` | 288 | 92 |
 | `redoubt-eq` | 84 | 29 |
 | `redoubt-forensics` | 10 | 0 |
 | `redoubt-forensics/allocator` | 295 | 20 |
@@ -92,9 +92,9 @@
 | `redoubt-vault/core` | 885 | 244 |
 | `redoubt-vault/derive` | 489 | 52 |
 | `redoubt-zero` | 6 | 0 |
-| `redoubt-zero/core` | 597 | 157 |
-| `redoubt-zero/derive` | 393 | 71 |
-| **Total** | **11,514** | **3550** |
+| `redoubt-zero/core` | 610 | 160 |
+| `redoubt-zero/derive` | 393 | 73 |
+| **Total** | **11,563** | **3567** |
 
 ---
 
