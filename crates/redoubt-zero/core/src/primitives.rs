@@ -92,3 +92,20 @@ impl crate::traits::FastZeroizable for () {
     #[inline(always)]
     fn fast_zeroize(&mut self) {}
 }
+
+impl<T: ?Sized> crate::traits::ZeroizationProbe for core::marker::PhantomData<T> {
+    #[inline(always)]
+    fn is_zeroized(&self) -> bool {
+        true
+    }
+}
+
+// SAFETY: `PhantomData` has no bytes to write.
+unsafe impl<T: ?Sized> crate::traits::ZeroizeMetadata for core::marker::PhantomData<T> {
+    const CAN_BE_BULK_ZEROIZED: bool = true;
+}
+
+impl<T: ?Sized> crate::traits::FastZeroizable for core::marker::PhantomData<T> {
+    #[inline(always)]
+    fn fast_zeroize(&mut self) {}
+}

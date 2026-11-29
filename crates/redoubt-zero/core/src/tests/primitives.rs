@@ -134,6 +134,23 @@ fn test_unit_zeroization() {
 }
 
 #[test]
+fn test_phantom_data_zeroization() {
+    use core::marker::PhantomData;
+
+    use crate::traits::{FastZeroizable, ZeroizationProbe, ZeroizeMetadata};
+
+    let mut value: PhantomData<[u8; 32]> = PhantomData;
+
+    assert!(value.is_zeroized());
+    const { assert!(<PhantomData<[u8; 32]>>::CAN_BE_BULK_ZEROIZED) };
+    const { assert!(<PhantomData<str>>::CAN_BE_BULK_ZEROIZED) };
+
+    value.fast_zeroize();
+
+    assert!(value.is_zeroized());
+}
+
+#[test]
 fn test_every_primitive_is_bulk() {
     use crate::traits::ZeroizeMetadata;
 

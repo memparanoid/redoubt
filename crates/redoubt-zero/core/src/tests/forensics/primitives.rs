@@ -129,3 +129,23 @@ fn test_zeroizing_a_u128_leaves_nothing() -> Result<(), AnyError> {
 fn test_zeroizing_the_unit_type_leaves_nothing() {
     // Intentionally empty.
 }
+
+// ============================================================================
+// PhantomData::is_zeroized
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: a PhantomData holds nothing, whatever it marks."]
+fn test_probing_a_phantom_data_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// PhantomData::fast_zeroize
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: a PhantomData holds nothing, whatever it marks."]
+fn test_zeroizing_a_phantom_data_leaves_nothing() {
+    // Intentionally empty.
+}
