@@ -203,6 +203,48 @@ impl PreAlloc for bool {
     }
 }
 
+impl BytesRequired for () {
+    #[inline(always)]
+    fn encode_bytes_required(&self) -> Result<usize, OverflowError> {
+        Ok(0)
+    }
+}
+
+impl Encode for () {
+    #[inline(always)]
+    fn encode_into(&mut self, _buf: &mut RedoubtCodecBuffer) -> Result<(), EncodeError> {
+        Ok(())
+    }
+}
+
+impl Decode for () {
+    #[inline(always)]
+    fn decode_from(&mut self, _buf: &mut &mut [u8]) -> Result<(), DecodeError> {
+        Ok(())
+    }
+}
+
+impl<T: ?Sized> BytesRequired for core::marker::PhantomData<T> {
+    #[inline(always)]
+    fn encode_bytes_required(&self) -> Result<usize, OverflowError> {
+        Ok(0)
+    }
+}
+
+impl<T: ?Sized> Encode for core::marker::PhantomData<T> {
+    #[inline(always)]
+    fn encode_into(&mut self, _buf: &mut RedoubtCodecBuffer) -> Result<(), EncodeError> {
+        Ok(())
+    }
+}
+
+impl<T: ?Sized> Decode for core::marker::PhantomData<T> {
+    #[inline(always)]
+    fn decode_from(&mut self, _buf: &mut &mut [u8]) -> Result<(), DecodeError> {
+        Ok(())
+    }
+}
+
 #[inline(always)]
 fn decoded_bool(byte: u8) -> Result<bool, DecodeError> {
     match byte {

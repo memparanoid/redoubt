@@ -433,6 +433,27 @@ fn test_encoding_and_decoding_a_bool_leaves_nothing() {
 }
 
 // ============================================================================
+// ()
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: the unit type holds nothing, and writes and reads nothing."]
+fn test_encoding_and_decoding_the_unit_type_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// PhantomData
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: a PhantomData holds nothing, whatever it marks, and writes and \
+            reads nothing."]
+fn test_encoding_and_decoding_a_phantom_data_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
 // decoded_bool
 // ============================================================================
 
