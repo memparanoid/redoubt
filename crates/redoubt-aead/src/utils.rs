@@ -5,6 +5,7 @@
 use core::mem::size_of;
 
 use redoubt_aead_aegis128l::Aegis128L;
+use redoubt_aead_aegis256::Aegis256;
 use redoubt_aead_core::AeadSizes;
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 
@@ -57,6 +58,24 @@ pub(crate) fn aegis_widths_mut<'a>(
     tag: &'a mut [u8],
 ) -> Result<WidthsMut<'a, Aegis128L>, AeadError> {
     widths_mut::<Aegis128L>(AeadAlgorithm::Aegis128L, key, nonce, tag)
+}
+
+/// The three widths AEGIS-256 takes, with a tag it will read.
+pub(crate) fn aegis256_widths<'a>(
+    key: &'a [u8],
+    nonce: &'a [u8],
+    tag: &'a [u8],
+) -> Result<Widths<'a, Aegis256>, AeadError> {
+    widths::<Aegis256>(AeadAlgorithm::Aegis256, key, nonce, tag)
+}
+
+/// The three widths AEGIS-256 takes, with a tag it will write.
+pub(crate) fn aegis256_widths_mut<'a>(
+    key: &'a [u8],
+    nonce: &'a [u8],
+    tag: &'a mut [u8],
+) -> Result<WidthsMut<'a, Aegis256>, AeadError> {
+    widths_mut::<Aegis256>(AeadAlgorithm::Aegis256, key, nonce, tag)
 }
 
 /// Each slice as the array of that width, borrowed rather than copied.

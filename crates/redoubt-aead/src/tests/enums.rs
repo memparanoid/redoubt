@@ -15,7 +15,11 @@ use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 
 use crate::enums::AeadAlgorithm;
 
-const EVERY: [AeadAlgorithm; 2] = [AeadAlgorithm::Aegis128L, AeadAlgorithm::XChachaPoly1305];
+const EVERY: [AeadAlgorithm; 3] = [
+    AeadAlgorithm::Aegis128L,
+    AeadAlgorithm::Aegis256,
+    AeadAlgorithm::XChachaPoly1305,
+];
 
 fn named(said: u8) -> bool {
     EVERY.iter().any(|algorithm| algorithm.said() == said)
@@ -28,6 +32,7 @@ fn named(said: u8) -> bool {
 #[rstest]
 #[case::xchachapoly1305(AeadAlgorithm::XChachaPoly1305, 1)]
 #[case::aegis128l(AeadAlgorithm::Aegis128L, 2)]
+#[case::aegis256(AeadAlgorithm::Aegis256, 3)]
 fn test_said_is_the_byte_the_variant_declares(
     #[case] algorithm: AeadAlgorithm,
     #[case] expected: u8,
@@ -466,7 +471,7 @@ fn test_decode_slice_from_reads_nothing_for_a_slice_with_nothing_in_it() {
 
 #[test]
 fn test_decode_slice_from_fills_the_slice_in_the_order_the_bytes_came() {
-    let mut slice = [AeadAlgorithm::default(); 2];
+    let mut slice = [AeadAlgorithm::default(); EVERY.len()];
     let mut bytes = EVERY.map(AeadAlgorithm::said);
     let mut cursor = &mut bytes[..];
 
