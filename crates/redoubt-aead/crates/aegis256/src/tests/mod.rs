@@ -4,6 +4,9 @@
 
 mod support;
 
+#[cfg(feature = "constant-time")]
+mod constant_time;
+
 mod aegis256;
 mod libaegis;
 mod probes;
