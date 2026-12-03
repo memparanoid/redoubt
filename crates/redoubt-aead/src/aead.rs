@@ -8,7 +8,8 @@ use alloc::vec::Vec;
 use core::ops::{Deref, DerefMut};
 
 use redoubt_aead_aegis128l::Aegis128L;
-use redoubt_aead_core::consts::{aegis, chacha};
+use redoubt_aead_aegis256::Aegis256;
+use redoubt_aead_core::consts::{aegis, aegis256, chacha};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_codec::{BytesRequired, Decode, DecodeError, Encode, RedoubtCodec, RedoubtCodecBuffer};
@@ -17,7 +18,10 @@ use redoubt_rand::{NonceGenerator, NonceSessionGenerator, SystemEntropySource};
 use crate::enums::AeadAlgorithm;
 use crate::errors::AeadError;
 use crate::feature_detector::FeatureDetector;
-use crate::utils::{aegis_widths, aegis_widths_mut, chacha_widths, chacha_widths_mut};
+use crate::utils::{
+    aegis_widths, aegis_widths_mut, aegis256_widths, aegis256_widths_mut, chacha_widths,
+    chacha_widths_mut,
+};
 
 #[cfg(any(test, feature = "test-utils"))]
 use crate::enums::AeadBehaviour;
@@ -35,6 +39,8 @@ pub struct AeadVariants {
     pub xchachapoly1305: Aead,
     /// Here where the machine has AES instructions, and nothing otherwise.
     pub aegis128l: Option<Aead>,
+    /// Here where the machine has AES instructions, and nothing otherwise.
+    pub aegis256: Option<Aead>,
 }
 
 /// A list of algorithms, on the wire and off it.
@@ -50,7 +56,7 @@ impl AeadAlgorithms {
     pub fn serialize(&mut self) -> Vec<u8> {
         let bytes_required = self
             .encode_bytes_required()
-            .expect("Infallible: two algorithms never reach the bytes a payload can encode to");
+            .expect("Infallible: a list of algorithms never reaches the bytes a payload can encode to");
         let mut buffer = RedoubtCodecBuffer::with_capacity(bytes_required);
 
         self.encode_into(&mut buffer)
@@ -103,6 +109,7 @@ impl DerefMut for AeadAlgorithms {
 pub(crate) enum Session {
     XChachaPoly1305(NonceSessionGenerator<SystemEntropySource, { chacha::XNONCE_SIZE }>),
     Aegis128L(NonceSessionGenerator<SystemEntropySource, { aegis::NONCE_SIZE }>),
+    Aegis256(NonceSessionGenerator<SystemEntropySource, { aegis256::NONCE_SIZE }>),
 }
 
 /// An authenticated cipher, chosen and ready to run.
@@ -171,6 +178,7 @@ impl Aead {
         let made = match session {
             Session::XChachaPoly1305(nonces) => nonces.generate_nonce()?.to_vec(),
             Session::Aegis128L(nonces) => nonces.generate_nonce()?.to_vec(),
+            Session::Aegis256(nonces) => nonces.generate_nonce()?.to_vec(),
         };
 
         Ok(made)
@@ -205,6 +213,10 @@ impl Aead {
             AeadAlgorithm::Aegis128L => {
                 let (key, nonce, tag) = aegis_widths_mut(key, nonce, tag)?;
                 Aegis128L::new().encrypt(key, nonce, aad, data, tag);
+            }
+            AeadAlgorithm::Aegis256 => {
+                let (key, nonce, tag) = aegis256_widths_mut(key, nonce, tag)?;
+                Aegis256::new().encrypt(key, nonce, aad, data, tag);
             }
         }
 
@@ -241,6 +253,10 @@ impl Aead {
                 let (key, nonce, tag) = aegis_widths(key, nonce, tag)?;
                 Aegis128L::new().decrypt(key, nonce, aad, data, tag)?;
             }
+            AeadAlgorithm::Aegis256 => {
+                let (key, nonce, tag) = aegis256_widths(key, nonce, tag)?;
+                Aegis256::new().decrypt(key, nonce, aad, data, tag)?;
+            }
         }
 
         Ok(())
@@ -276,6 +292,19 @@ impl Aead {
         None
     }
 
+    pub(crate) fn new_aegis256(feature_detector: &FeatureDetector) -> Option<Self> {
+        if feature_detector.supports_aes() {
+            return Some(Self {
+                algorithm: AeadAlgorithm::Aegis256,
+                session: Session::Aegis256(NonceSessionGenerator::new(SystemEntropySource {})),
+                #[cfg(any(test, feature = "test-utils"))]
+                fuse: None,
+            });
+        }
+
+        None
+    }
+
     /// Every algorithm this machine can run.
     ///
     /// Never empty: XChaCha20-Poly1305 is in it by construction.
@@ -288,6 +317,7 @@ impl Aead {
 
         if feature_detector.supports_aes() {
             out.push(AeadAlgorithm::Aegis128L);
+            out.push(AeadAlgorithm::Aegis256);
         }
 
         AeadAlgorithms::from(out)
@@ -305,6 +335,7 @@ impl Aead {
         AeadVariants {
             xchachapoly1305: Aead::new_chacha(),
             aegis128l: Aead::new_aegis(feature_detector),
+            aegis256: Aead::new_aegis256(feature_detector),
         }
     }
 
@@ -329,6 +360,9 @@ impl Aead {
             AeadAlgorithm::XChachaPoly1305 => variants.xchachapoly1305,
             AeadAlgorithm::Aegis128L => variants
                 .aegis128l
+                .expect("Infallible: this machine has aes"),
+            AeadAlgorithm::Aegis256 => variants
+                .aegis256
                 .expect("Infallible: this machine has aes"),
         }
     }

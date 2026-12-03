@@ -10,7 +10,11 @@ use redoubt_codec::DecodeError;
 use crate::aead::AeadAlgorithms;
 use crate::enums::AeadAlgorithm;
 
-const EVERY: [AeadAlgorithm; 2] = [AeadAlgorithm::XChachaPoly1305, AeadAlgorithm::Aegis128L];
+const EVERY: [AeadAlgorithm; 3] = [
+    AeadAlgorithm::XChachaPoly1305,
+    AeadAlgorithm::Aegis128L,
+    AeadAlgorithm::Aegis256,
+];
 
 fn set(algorithms: &[AeadAlgorithm]) -> AeadAlgorithms {
     AeadAlgorithms::from(algorithms.to_vec())
@@ -209,7 +213,10 @@ fn test_deref_mut_removes_an_algorithm_the_set_had() {
 
     algorithms.retain(|algorithm| *algorithm != AeadAlgorithm::XChachaPoly1305);
 
-    assert_eq!(algorithms.as_slice(), &[AeadAlgorithm::Aegis128L]);
+    assert_eq!(
+        algorithms.as_slice(),
+        &[AeadAlgorithm::Aegis128L, AeadAlgorithm::Aegis256]
+    );
 }
 
 // === === === === === === === === === ===

@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use proptest::prelude::*;
 
-use redoubt_aead_core::consts::{aegis, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis, aegis256, chacha, poly1305};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_rand::{
@@ -18,6 +18,7 @@ use redoubt_rand::{
 
 #[cfg(aes_asm)]
 use redoubt_aead_aegis128l::Aegis128L;
+use redoubt_aead_aegis256::Aegis256;
 
 use crate::aead::{Aead, Session};
 use crate::enums::{AeadAlgorithm, AeadBehaviour};
@@ -638,6 +639,57 @@ proptest! {
     }
 }
 
+#[test]
+#[cfg(aes_asm)]
+fn test_encrypt_reports_a_key_of_another_width_to_aegis256() {
+    let aead = Aead::from_algorithm(AeadAlgorithm::Aegis256);
+    let mut data = filled(64);
+    let mut tag = [0_u8; aegis256::TAG_SIZE];
+
+    let refused = aead.encrypt(
+        &[0x42; aegis::KEY_SIZE],
+        &[0x17; aegis256::NONCE_SIZE],
+        b"",
+        &mut data,
+        &mut tag,
+    );
+
+    assert_eq!(
+        refused,
+        Err(AeadError::KeyWidth {
+            algorithm: AeadAlgorithm::Aegis256,
+            expected: 32,
+            given: 16,
+        })
+    );
+    assert_eq!(data, filled(64));
+}
+
+#[cfg(aes_asm)]
+proptest! {
+    #[test]
+    fn test_encrypt_answers_what_aegis256_answers(
+        key in prop::array::uniform32(any::<u8>()),
+        nonce in prop::array::uniform32(any::<u8>()),
+        aad in prop::collection::vec(any::<u8>(), 0..96),
+        message in prop::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let mut through = message.clone();
+        let mut through_tag = [0_u8; aegis256::TAG_SIZE];
+
+        Aead::from_algorithm(AeadAlgorithm::Aegis256)
+            .encrypt(&key, &nonce, &aad, &mut through, &mut through_tag)?;
+
+        let mut direct = message.clone();
+        let mut direct_tag = [0_u8; aegis256::TAG_SIZE];
+
+        Aegis256::new().encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
+
+        prop_assert_eq!(through, direct);
+        prop_assert_eq!(through_tag, direct_tag);
+    }
+}
+
 // === === === === === === === === === ===
 // decrypt
 // === === === === === === === === === ===
@@ -946,6 +998,36 @@ proptest! {
     }
 }
 
+#[cfg(aes_asm)]
+proptest! {
+    #[test]
+    fn test_decrypt_answers_what_aegis256_answers(
+        key in prop::array::uniform32(any::<u8>()),
+        nonce in prop::array::uniform32(any::<u8>()),
+        aad in prop::collection::vec(any::<u8>(), 0..96),
+        message in prop::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let mut sealed = message.clone();
+        let mut tag = [0_u8; aegis256::TAG_SIZE];
+
+        Aegis256::new().encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
+
+        let mut through = sealed.clone();
+
+        Aead::from_algorithm(AeadAlgorithm::Aegis256)
+            .decrypt(&key, &nonce, &aad, &mut through, &tag)?;
+
+        let mut direct = sealed.clone();
+
+        Aegis256::new()
+            .decrypt(&key, &nonce, &aad, &mut direct, &tag)
+            .map_err(|why| TestCaseError::fail(alloc::format!("{why}")))?;
+
+        prop_assert_eq!(&through, &direct);
+        prop_assert_eq!(&through, &message);
+    }
+}
+
 proptest! {
     /// A tag the key never wrote is refused, through the facade as under it.
     #[test]
@@ -1046,7 +1128,11 @@ fn test_new_aegis_takes_aegis_on_this_machine() {
 fn test_supported_algorithms_names_what_this_machine_allows() {
     assert_eq!(
         Aead::supported_algorithms().as_slice(),
-        [AeadAlgorithm::XChachaPoly1305, AeadAlgorithm::Aegis128L]
+        [
+            AeadAlgorithm::XChachaPoly1305,
+            AeadAlgorithm::Aegis128L,
+            AeadAlgorithm::Aegis256
+        ]
     );
 }
 
@@ -1064,13 +1150,17 @@ fn test_supported_algorithms_with_names_chacha_where_there_is_no_aes() {
 
 #[test]
 #[cfg(aes_asm)]
-fn test_supported_algorithms_with_names_both_where_there_is_aes() {
+fn test_supported_algorithms_with_names_every_one_where_there_is_aes() {
     let supported =
         Aead::supported_algorithms_with(&forced(FeatureDetectorBehaviour::ForceAesTrue));
 
     assert_eq!(
         supported.as_slice(),
-        [AeadAlgorithm::XChachaPoly1305, AeadAlgorithm::Aegis128L]
+        [
+            AeadAlgorithm::XChachaPoly1305,
+            AeadAlgorithm::Aegis128L,
+            AeadAlgorithm::Aegis256
+        ]
     );
 }
 
