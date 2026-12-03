@@ -13,21 +13,6 @@ import urllib.request
 # Configuration for multiple test vector sources
 TEST_CONFIGS = [
     {
-        "name": "XChaCha20-Poly1305",
-        "type": "aead",
-        "url": "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/xchacha20_poly1305_test.json",
-        "output": os.path.join(
-            os.path.dirname(__file__),
-            "..",
-            "crates",
-            "redoubt-aead",
-            "xchacha",
-            "src",
-            "tests",
-            "wycheproof_vectors.rs",
-        ),
-    },
-    {
         # The emit writes `use super::wycheproof::{...}`, so the types live
         # beside the vectors rather than with the test that reads them.
         "name": "XChaCha20-Poly1305",
@@ -37,7 +22,7 @@ TEST_CONFIGS = [
             os.path.dirname(__file__),
             "..",
             "crates",
-            "redoubt-aead-v2",
+            "redoubt-aead",
             "crates",
             "xchachapoly1305",
             "src",
@@ -47,21 +32,6 @@ TEST_CONFIGS = [
         ),
     },
     {
-        "name": "AEGIS-128L",
-        "type": "aead",
-        "url": "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/aegis128L_test.json",
-        "output": os.path.join(
-            os.path.dirname(__file__),
-            "..",
-            "crates",
-            "redoubt-aead",
-            "aegis",
-            "wycheproof",
-            "src",
-            "wycheproof_vectors.rs",
-        ),
-    },
-    {
         # The emit writes `use super::wycheproof::{...}`, so the types live
         # beside the vectors rather than with the test that reads them.
         "name": "AEGIS-128L",
@@ -71,7 +41,7 @@ TEST_CONFIGS = [
             os.path.dirname(__file__),
             "..",
             "crates",
-            "redoubt-aead-v2",
+            "redoubt-aead",
             "crates",
             "aegis128l",
             "src",
@@ -81,31 +51,22 @@ TEST_CONFIGS = [
         ),
     },
     {
-        "name": "HKDF-SHA-256",
-        "type": "hkdf",
-        "url": "https://raw.githubusercontent.com/C2SP/wycheproof/refs/heads/main/testvectors_v1/hkdf_sha256_test.json",
+        # The emit writes `use super::wycheproof::{...}`, so the types live
+        # beside the vectors rather than with the test that reads them.
+        "name": "AEGIS-256",
+        "type": "aead",
+        "url": "https://raw.githubusercontent.com/C2SP/wycheproof/main/testvectors_v1/aegis256_test.json",
         "output": os.path.join(
             os.path.dirname(__file__),
             "..",
             "crates",
-            "redoubt-hkdf",
-            "wycheproof",
-            "src",
-            "hkdf_sha256_wycheproof_vectors.rs",
-        ),
-    },
-    {
-        "name": "HMAC-SHA-256",
-        "type": "mac",
-        "url": "https://raw.githubusercontent.com/C2SP/wycheproof/refs/heads/main/testvectors_v1/hmac_sha256_test.json",
-        "output": os.path.join(
-            os.path.dirname(__file__),
-            "..",
+            "redoubt-aead",
             "crates",
-            "redoubt-hkdf",
-            "wycheproof",
+            "aegis256",
             "src",
-            "hmac_sha256_wycheproof_vectors.rs",
+            "tests",
+            "support",
+            "wycheproof_vectors.rs",
         ),
     },
     {
@@ -119,7 +80,7 @@ TEST_CONFIGS = [
             os.path.dirname(__file__),
             "..",
             "crates",
-            "redoubt-hkdf-v2",
+            "redoubt-hkdf",
             "src",
             "tests",
             "support",
@@ -134,7 +95,7 @@ TEST_CONFIGS = [
             os.path.dirname(__file__),
             "..",
             "crates",
-            "redoubt-hkdf-v2",
+            "redoubt-hkdf",
             "src",
             "tests",
             "support",
