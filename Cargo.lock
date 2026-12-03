@@ -926,8 +926,11 @@ name = "redoubt-aead-aegis256"
 version = "0.1.0-rc.21"
 dependencies = [
  "cc",
+ "proptest",
  "redoubt-aead-core",
+ "redoubt-alloc",
  "redoubt-eq",
+ "redoubt-hkdf",
  "redoubt-util",
  "redoubt-zero",
  "rstest",
