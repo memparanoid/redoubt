@@ -922,6 +922,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "redoubt-aead-aegis256"
+version = "0.1.0-rc.21"
+dependencies = [
+ "cc",
+ "redoubt-aead-core",
+ "redoubt-eq",
+ "redoubt-util",
+ "redoubt-zero",
+ "rstest",
+]
+
+[[package]]
 name = "redoubt-aead-core"
 version = "0.1.0-rc.21"
 dependencies = [
