@@ -54,9 +54,9 @@ pub struct AeadAlgorithms(Vec<AeadAlgorithm>);
 impl AeadAlgorithms {
     /// The bytes of this list, with the buffer emptied behind them.
     pub fn serialize(&mut self) -> Vec<u8> {
-        let bytes_required = self
-            .encode_bytes_required()
-            .expect("Infallible: a list of algorithms never reaches the bytes a payload can encode to");
+        let bytes_required = self.encode_bytes_required().expect(
+            "Infallible: a list of algorithms never reaches the bytes a payload can encode to",
+        );
         let mut buffer = RedoubtCodecBuffer::with_capacity(bytes_required);
 
         self.encode_into(&mut buffer)
@@ -361,9 +361,7 @@ impl Aead {
             AeadAlgorithm::Aegis128L => variants
                 .aegis128l
                 .expect("Infallible: this machine has aes"),
-            AeadAlgorithm::Aegis256 => variants
-                .aegis256
-                .expect("Infallible: this machine has aes"),
+            AeadAlgorithm::Aegis256 => variants.aegis256.expect("Infallible: this machine has aes"),
         }
     }
 }
