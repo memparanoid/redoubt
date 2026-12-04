@@ -32,23 +32,23 @@ pub(crate) fn widths<'a, A: AeadMember>(
     nonce: &'a [u8],
     tag: &'a [u8],
 ) -> Result<Widths<'a, A>, AeadError> {
-    let taken = Key::<A>::from_slice(key).ok_or(AeadError::KeyWidth {
+    let key_array = Key::<A>::from_slice(key).ok_or(AeadError::KeyWidth {
         algorithm: A::ALGORITHM,
         expected: size_of::<Key<A>>(),
         given: key.len(),
     })?;
-    let with = Nonce::<A>::from_slice(nonce).ok_or(AeadError::NonceWidth {
+    let nonce_array = Nonce::<A>::from_slice(nonce).ok_or(AeadError::NonceWidth {
         algorithm: A::ALGORITHM,
         expected: size_of::<Nonce<A>>(),
         given: nonce.len(),
     })?;
-    let sealed = Tag::<A>::from_slice(tag).ok_or(AeadError::TagWidth {
+    let tag_array = Tag::<A>::from_slice(tag).ok_or(AeadError::TagWidth {
         algorithm: A::ALGORITHM,
         expected: size_of::<Tag<A>>(),
         given: tag.len(),
     })?;
 
-    Ok((taken, with, sealed))
+    Ok((key_array, nonce_array, tag_array))
 }
 
 /// Each slice as the array of that width, with the tag borrowed to be written.
@@ -60,23 +60,23 @@ pub(crate) fn widths_mut<'a, A: AeadMember>(
     nonce: &'a [u8],
     tag: &'a mut [u8],
 ) -> Result<WidthsMut<'a, A>, AeadError> {
-    let taken = Key::<A>::from_slice(key).ok_or(AeadError::KeyWidth {
+    let key_array = Key::<A>::from_slice(key).ok_or(AeadError::KeyWidth {
         algorithm: A::ALGORITHM,
         expected: size_of::<Key<A>>(),
         given: key.len(),
     })?;
-    let with = Nonce::<A>::from_slice(nonce).ok_or(AeadError::NonceWidth {
+    let nonce_array = Nonce::<A>::from_slice(nonce).ok_or(AeadError::NonceWidth {
         algorithm: A::ALGORITHM,
         expected: size_of::<Nonce<A>>(),
         given: nonce.len(),
     })?;
 
     let width = tag.len();
-    let sealed = Tag::<A>::from_mut_slice(tag).ok_or(AeadError::TagWidth {
+    let tag_array = Tag::<A>::from_mut_slice(tag).ok_or(AeadError::TagWidth {
         algorithm: A::ALGORITHM,
         expected: size_of::<Tag<A>>(),
         given: width,
     })?;
 
-    Ok((taken, with, sealed))
+    Ok((key_array, nonce_array, tag_array))
 }
