@@ -15,15 +15,13 @@ path = "src/lib.rs"
 
 [dependencies]
 redoubt-aead-aegis128l.workspace       = true
+redoubt-aead-aegis256.workspace        = true
 redoubt-aead-core.workspace            = true
 redoubt-aead-xchachapoly1305.workspace = true
 redoubt-codec.workspace                = true
 redoubt-rand.workspace                 = true
 redoubt-util.workspace                 = true
 redoubt-zero.workspace                 = true
-
-[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
-cpufeatures.workspace = true
 
 [features]
 test-utils = ["redoubt-aead-core/test-utils", "redoubt-rand/test-utils"]

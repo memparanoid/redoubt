@@ -17,7 +17,7 @@
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
 use crabgrind::memcheck::{MemState, mark_memory};
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 
 use crate::Aegis128L;
@@ -36,7 +36,9 @@ fn sealed(key: &[u8; KEY_SIZE], nonce: &[u8; NONCE_SIZE]) -> ([u8; 200], [u8; TA
     let mut data = [0x3C_u8; 200];
     let mut tag = [0_u8; TAG_SIZE];
 
-    Aegis128L::new().encrypt(key, nonce, b"aad", &mut data, &mut tag);
+    Aegis128L::new()
+        .expect("Infallible: this machine has aes")
+        .encrypt(key, nonce, b"aad", &mut data, &mut tag);
 
     (data, tag)
 }
@@ -82,7 +84,9 @@ fn test_encrypt_branches_on_nothing() {
     as_secret(&nonce);
     as_secret(&data);
 
-    Aegis128L::new().encrypt(&key, &nonce, b"aad", &mut data, &mut tag);
+    Aegis128L::new()
+        .expect("Infallible: this machine has aes")
+        .encrypt(&key, &nonce, b"aad", &mut data, &mut tag);
 
     core::hint::black_box((&data, &tag));
 }
@@ -102,7 +106,9 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_matches() {
     as_secret(&nonce);
     as_secret(&data);
 
-    let answer = Aegis128L::new().decrypt(&key, &nonce, b"aad", &mut data, &tag);
+    let answer = Aegis128L::new()
+        .expect("Infallible: this machine has aes")
+        .decrypt(&key, &nonce, b"aad", &mut data, &tag);
 
     let _ = core::hint::black_box((answer, &data));
 }
@@ -120,7 +126,9 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_does_not_match() {
     as_secret(&nonce);
     as_secret(&data);
 
-    let answer = Aegis128L::new().decrypt(&key, &nonce, b"aad", &mut data, &tag);
+    let answer = Aegis128L::new()
+        .expect("Infallible: this machine has aes")
+        .decrypt(&key, &nonce, b"aad", &mut data, &tag);
 
     let _ = core::hint::black_box((answer, &data));
 }

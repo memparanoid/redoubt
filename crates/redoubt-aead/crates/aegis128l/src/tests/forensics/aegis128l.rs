@@ -13,7 +13,7 @@ use std::boxed::Box;
 use std::vec;
 use std::vec::Vec;
 
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt};
 use redoubt_forensics::{AnyError, Forensics, Watching, capture, forensics, is_found};
 use redoubt_zero::FastZeroizable;
@@ -224,7 +224,7 @@ fn test_what_encrypting_wrote_is_found_while_the_buffer_holds_it() -> Result<(),
     let mut key = a_key();
 
     forensics!({
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
         let mut tag = [0_u8; TAG_SIZE];
 
         // Leaked and not a local: a local is dropped at the end of the block,
@@ -253,7 +253,7 @@ fn test_the_tag_encrypting_wrote_is_found_while_the_caller_holds_it() -> Result<
     let mut data = holding(&PLAINTEXT);
 
     forensics!({
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
 
         // Leaked and not a local: any call after the capture may write over a
         // slot of the stack, and then the sweep genuinely does not find what
@@ -284,7 +284,7 @@ fn test_encrypting_leaves_nothing() -> Result<(), AnyError> {
     let mut data = holding(&PLAINTEXT);
 
     forensics!({
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
         let mut tag = [0_u8; TAG_SIZE];
 
         capture(|| aead.encrypt(&key, &NONCE, AAD, &mut data, &mut tag));
@@ -311,7 +311,7 @@ fn test_what_decrypting_wrote_is_found_while_the_buffer_holds_it() -> Result<(),
     let mut key = a_key();
 
     forensics!({
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
 
         // Leaked and not a local: a local is dropped at the end of the block,
         // and its drop empties or frees what the operation wrote before the
@@ -346,7 +346,7 @@ fn test_decrypting_leaves_nothing() -> Result<(), AnyError> {
     giving(&mut given, &SEALED_TAG);
 
     forensics!({
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
 
         capture(|| aead.decrypt(&key, &NONCE, AAD, &mut data, &given))?;
 
@@ -377,7 +377,7 @@ fn test_decrypting_under_a_wrong_tag_leaves_nothing() -> Result<(), AnyError> {
     let mut data = holding(&CIPHERTEXT);
 
     forensics!({
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
 
         let refused = capture(|| aead.decrypt(&key, &NONCE, AAD, &mut data, &WRONG));
 

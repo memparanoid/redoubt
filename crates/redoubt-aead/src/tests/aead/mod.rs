@@ -3,13 +3,14 @@
 // See LICENSE in the repository root for full license text.
 
 mod algorithms;
+mod variant;
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
 use proptest::prelude::*;
 
-use redoubt_aead_core::consts::{aegis, chacha, poly1305};
+use redoubt_aead_core::consts::{chacha, poly1305};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_rand::{
@@ -18,43 +19,22 @@ use redoubt_rand::{
 
 #[cfg(aes_asm)]
 use redoubt_aead_aegis128l::Aegis128L;
+#[cfg(aes_asm)]
+use redoubt_aead_aegis256::Aegis256;
+#[cfg(aes_asm)]
+use redoubt_aead_core::consts::{aegis128l, aegis256};
 
-use crate::aead::{Aead, Session};
+use crate::aead::{Aead, AeadKind, AeadVariant};
 use crate::enums::{AeadAlgorithm, AeadBehaviour};
 use crate::errors::AeadError;
 use crate::feature_detector::{FeatureDetector, FeatureDetectorBehaviour};
+use crate::sealed::FixedWidth;
+use crate::traits::AeadMember;
 
-/// Past the widest either cipher takes, so a sweep reaches both sides of every
-/// boundary rather than sampling around them.
-const WIDEST: usize = 48;
+use crate::tests::support::{failing, key_width, nonce_width, tag_width, unexpected_refusals};
 
 fn filled(width: usize) -> Vec<u8> {
     (0..width).map(|at| (at as u8) ^ 0x5a).collect()
-}
-
-/// Every width up to `WIDEST` except the one that fits.
-fn every_width_but(right: usize) -> impl Iterator<Item = usize> {
-    (0..=WIDEST).filter(move |given| *given != right)
-}
-
-/// The three fields, so that a width reported against the wrong cipher, or with
-/// the wrong number in either place, is a failure rather than a pass.
-macro_rules! assert_width {
-    ($result:expr, $variant:ident, $algorithm:expr, $expected:expr, $given:expr, $said:literal) => {
-        assert!(
-            matches!(
-                $result,
-                Err(AeadError::$variant {
-                    algorithm,
-                    expected,
-                    given,
-                }) if algorithm == $algorithm && expected == $expected && given == $given
-            ),
-            concat!($said, " of {} bytes against {} expected"),
-            $given,
-            $expected
-        )
-    };
 }
 
 /// A detector that answers the given thing whatever the machine is.
@@ -98,9 +78,9 @@ fn refusing<const N: usize>() -> NonceSessionGenerator<SystemEntropySource, N> {
 /// cannot repeat.
 fn counter_of(nonce: &[u8]) -> u32 {
     u32::from_le_bytes(
-        nonce[..size_of::<u32>()]
-            .try_into()
-            .expect("a nonce is wider than its counter"),
+        *nonce
+            .first_chunk::<{ size_of::<u32>() }>()
+            .expect("a nonce should be wider than its counter"),
     )
 }
 
@@ -150,6 +130,37 @@ fn test_a_cipher_can_be_held_by_several_threads() {
 }
 
 // === === === === === === === === === ===
+// AeadKind::algorithm
+// === === === === === === === === === ===
+
+#[test]
+fn test_kind_algorithm_names_xchachapoly1305() {
+    let kind = AeadKind::XChachaPoly1305(AeadVariant::new(XChaCha20Poly1305::new()));
+
+    assert_eq!(kind.algorithm(), AeadAlgorithm::XChachaPoly1305);
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_kind_algorithm_names_aegis128l() {
+    let kind = AeadKind::Aegis128L(AeadVariant::new(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    ));
+
+    assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis128L);
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_kind_algorithm_names_aegis256() {
+    let kind = AeadKind::Aegis256(AeadVariant::new(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    ));
+
+    assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis256);
+}
+
+// === === === === === === === === === ===
 // default
 // === === === === === === === === === ===
 
@@ -158,6 +169,62 @@ fn test_a_cipher_can_be_held_by_several_threads() {
 #[cfg(aes_asm)]
 fn test_default_takes_what_this_machine_allows() {
     assert_eq!(Aead::default().algorithm(), AeadAlgorithm::Aegis128L);
+}
+
+// === === === === === === === === === ===
+// from
+// === === === === === === === === === ===
+
+fn from_opens_what_the_variant_sealed<A: AeadMember>(
+    sealing: A,
+    opening: A,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let key = filled(size_of::<A::Key>());
+    let mut data = filled(96);
+    let mut tag = alloc::vec![0_u8; size_of::<A::Tag>()];
+    let mut variant = AeadVariant::new(sealing);
+
+    let nonce = variant.encrypt(
+        A::Key::from_slice(&key).ok_or("the key is not the member's width")?,
+        b"aad",
+        &mut data,
+        A::Tag::from_mut_slice(&mut tag).ok_or("the tag is not the member's width")?,
+    )?;
+
+    let aead = Aead::from(AeadVariant::new(opening));
+
+    aead.decrypt(&key, nonce.as_ref(), b"aad", &mut data, &tag)?;
+
+    assert_eq!(aead.algorithm(), A::ALGORITHM);
+    assert_eq!(data, filled(96));
+
+    Ok(())
+}
+
+#[test]
+fn test_from_opens_what_the_variant_sealed_for_xchachapoly1305()
+-> Result<(), Box<dyn std::error::Error>> {
+    from_opens_what_the_variant_sealed(XChaCha20Poly1305::new(), XChaCha20Poly1305::new())
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_from_opens_what_the_variant_sealed_for_aegis128l() -> Result<(), Box<dyn std::error::Error>>
+{
+    from_opens_what_the_variant_sealed(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_from_opens_what_the_variant_sealed_for_aegis256() -> Result<(), Box<dyn std::error::Error>>
+{
+    from_opens_what_the_variant_sealed(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 // === === === === === === === === === ===
@@ -180,24 +247,20 @@ fn test_algorithm_answers_what_the_constructor_chose() {
 /// prepares a key of it is handed no `KeyWidth`.
 #[test]
 fn test_key_size_is_the_width_encrypt_accepts() {
-    for algorithm in every_algorithm() {
+    let refusing = failing(&every_algorithm(), &|algorithm| {
         let aead = Aead::from_algorithm(algorithm);
-        let mut data = filled(64);
-        let mut tag = filled(aead.tag_size());
 
-        let result = aead.encrypt(
+        aead.encrypt(
             &filled(aead.key_size()),
             &filled(aead.nonce_size()),
             b"",
-            &mut data,
-            &mut tag,
-        );
+            &mut filled(64),
+            &mut filled(aead.tag_size()),
+        )
+        .is_ok()
+    });
 
-        assert!(
-            matches!(result, Ok(())),
-            "{algorithm:?} refused the widths it reports: {result:?}"
-        );
-    }
+    assert_eq!(refusing, Vec::new(), "refused the widths they report");
 }
 
 // === === === === === === === === === ===
@@ -207,17 +270,15 @@ fn test_key_size_is_the_width_encrypt_accepts() {
 /// The nonce a caller is told to prepare is the one `generate_nonce` hands
 /// back, so asking and being given cannot disagree.
 #[test]
-fn test_nonce_size_is_the_width_generate_nonce_answers()
--> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    for algorithm in every_algorithm() {
+fn test_nonce_size_is_the_width_generate_nonce_answers() {
+    let disagreeing = failing(&every_algorithm(), &|algorithm| {
         let mut aead = Aead::from_algorithm(algorithm);
 
-        let nonce = aead.generate_nonce()?;
+        aead.generate_nonce()
+            .is_ok_and(|nonce| nonce.len() == aead.nonce_size())
+    });
 
-        assert_eq!(nonce.len(), aead.nonce_size(), "{algorithm:?}");
-    }
-
-    Ok(())
+    assert_eq!(disagreeing, Vec::new());
 }
 
 // === === === === === === === === === ===
@@ -227,26 +288,23 @@ fn test_nonce_size_is_the_width_generate_nonce_answers()
 /// A buffer of this width is one the sealing fills rather than refuses, which
 /// is what a caller sizing a tag from it is relying on.
 #[test]
-fn test_tag_size_is_the_width_encrypt_writes()
--> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    for algorithm in every_algorithm() {
+fn test_tag_size_is_the_width_encrypt_writes() {
+    let writing_no_tag = failing(&every_algorithm(), &|algorithm| {
         let aead = Aead::from_algorithm(algorithm);
-        let mut data = filled(64);
         let mut tag = filled(aead.tag_size());
-        let before = tag.clone();
 
-        aead.encrypt(
+        let result = aead.encrypt(
             &filled(aead.key_size()),
             &filled(aead.nonce_size()),
             b"",
-            &mut data,
+            &mut filled(64),
             &mut tag,
-        )?;
+        );
 
-        assert_ne!(tag, before, "{algorithm:?} wrote no tag");
-    }
+        result.is_ok() && tag != filled(aead.tag_size())
+    });
 
-    Ok(())
+    assert_eq!(writing_no_tag, Vec::new());
 }
 
 // === === === === === === === === === ===
@@ -304,7 +362,7 @@ fn test_generate_nonce_answers_a_nonce_of_the_aegis_width() -> Result<(), Box<dy
 
     let nonce = aead.generate_nonce()?;
 
-    assert_eq!(nonce.len(), aegis::NONCE_SIZE);
+    assert_eq!(nonce.len(), aegis128l::NONCE_SIZE);
 
     Ok(())
 }
@@ -331,9 +389,10 @@ fn test_generate_nonce_answers_the_next_counter_each_time() -> Result<(), Box<dy
 
 #[test]
 fn test_generate_nonce_with_propagates_chacha_entropy_error() {
-    let mut session = Session::XChachaPoly1305(refusing());
+    let mut kind =
+        AeadKind::XChachaPoly1305(AeadVariant::new_with(XChaCha20Poly1305::new(), refusing()));
 
-    let result = Aead::generate_nonce_with(&mut session);
+    let result = Aead::generate_nonce_with(&mut kind);
 
     assert!(
         matches!(result, Err(AeadError::NonceEntropy(EntropyError::Injected))),
@@ -342,10 +401,14 @@ fn test_generate_nonce_with_propagates_chacha_entropy_error() {
 }
 
 #[test]
+#[cfg(aes_asm)]
 fn test_generate_nonce_with_propagates_aegis_entropy_error() {
-    let mut session = Session::Aegis128L(refusing());
+    let mut kind = AeadKind::Aegis128L(AeadVariant::new_with(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        refusing(),
+    ));
 
-    let result = Aead::generate_nonce_with(&mut session);
+    let result = Aead::generate_nonce_with(&mut kind);
 
     assert!(
         matches!(result, Err(AeadError::NonceEntropy(EntropyError::Injected))),
@@ -356,9 +419,9 @@ fn test_generate_nonce_with_propagates_aegis_entropy_error() {
 #[test]
 fn test_generate_nonce_with_answers_a_nonce_of_the_chacha_width()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut session = Session::XChachaPoly1305(NonceSessionGenerator::new(SystemEntropySource {}));
+    let mut kind = AeadKind::XChachaPoly1305(AeadVariant::new(XChaCha20Poly1305::new()));
 
-    let nonce = Aead::generate_nonce_with(&mut session)?;
+    let nonce = Aead::generate_nonce_with(&mut kind)?;
 
     assert_eq!(nonce.len(), chacha::XNONCE_SIZE);
 
@@ -366,13 +429,16 @@ fn test_generate_nonce_with_answers_a_nonce_of_the_chacha_width()
 }
 
 #[test]
+#[cfg(aes_asm)]
 fn test_generate_nonce_with_answers_a_nonce_of_the_aegis_width()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut session = Session::Aegis128L(NonceSessionGenerator::new(SystemEntropySource {}));
+    let mut kind = AeadKind::Aegis128L(AeadVariant::new(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    ));
 
-    let nonce = Aead::generate_nonce_with(&mut session)?;
+    let nonce = Aead::generate_nonce_with(&mut kind)?;
 
-    assert_eq!(nonce.len(), aegis::NONCE_SIZE);
+    assert_eq!(nonce.len(), aegis128l::NONCE_SIZE);
 
     Ok(())
 }
@@ -439,145 +505,75 @@ fn test_encrypt_propagates_the_fuse_at_the_nth_call()
 
 #[test]
 fn test_encrypt_refuses_invalid_inputs_for_xchacha_variant() {
-    let aead = Aead::from_algorithm(AeadAlgorithm::XChachaPoly1305);
-
-    for given in every_width_but(chacha::KEY_SIZE) {
-        let mut data = filled(64);
-        let mut tag = filled(poly1305::TAG_SIZE);
-
-        let result = aead.encrypt(
-            &filled(given),
-            &filled(chacha::XNONCE_SIZE),
+    let algorithm = AeadAlgorithm::XChachaPoly1305;
+    let aead = Aead::from_algorithm(algorithm);
+    let encrypt = |key: usize, nonce: usize, tag: usize| {
+        aead.encrypt(
+            &filled(key),
+            &filled(nonce),
             b"",
-            &mut data,
-            &mut tag,
-        );
+            &mut filled(64),
+            &mut filled(tag),
+        )
+        .err()
+    };
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            chacha::KEY_SIZE,
-            given,
-            "a key"
-        );
-    }
+    let keys = unexpected_refusals(
+        chacha::KEY_SIZE,
+        &|given| encrypt(given, chacha::XNONCE_SIZE, poly1305::TAG_SIZE),
+        &key_width(algorithm, chacha::KEY_SIZE),
+    );
+    let nonces = unexpected_refusals(
+        chacha::XNONCE_SIZE,
+        &|given| encrypt(chacha::KEY_SIZE, given, poly1305::TAG_SIZE),
+        &nonce_width(algorithm, chacha::XNONCE_SIZE),
+    );
+    let tags = unexpected_refusals(
+        poly1305::TAG_SIZE,
+        &|given| encrypt(chacha::KEY_SIZE, chacha::XNONCE_SIZE, given),
+        &tag_width(algorithm, poly1305::TAG_SIZE),
+    );
 
-    for given in every_width_but(chacha::XNONCE_SIZE) {
-        let mut data = filled(64);
-        let mut tag = filled(poly1305::TAG_SIZE);
-
-        let result = aead.encrypt(
-            &filled(chacha::KEY_SIZE),
-            &filled(given),
-            b"",
-            &mut data,
-            &mut tag,
-        );
-
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            chacha::XNONCE_SIZE,
-            given,
-            "a nonce"
-        );
-    }
-
-    for given in every_width_but(poly1305::TAG_SIZE) {
-        let mut data = filled(64);
-        let mut tag = filled(given);
-
-        let result = aead.encrypt(
-            &filled(chacha::KEY_SIZE),
-            &filled(chacha::XNONCE_SIZE),
-            b"",
-            &mut data,
-            &mut tag,
-        );
-
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            poly1305::TAG_SIZE,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(keys, Vec::new(), "a key");
+    assert_eq!(nonces, Vec::new(), "a nonce");
+    assert_eq!(tags, Vec::new(), "a tag");
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_refuses_invalid_inputs_for_aegis_variant() {
-    let aead = Aead::from_algorithm(AeadAlgorithm::Aegis128L);
-
-    for given in every_width_but(aegis::KEY_SIZE) {
-        let mut data = filled(64);
-        let mut tag = filled(aegis::TAG_SIZE);
-
-        let result = aead.encrypt(
-            &filled(given),
-            &filled(aegis::NONCE_SIZE),
+    let algorithm = AeadAlgorithm::Aegis128L;
+    let aead = Aead::from_algorithm(algorithm);
+    let encrypt = |key: usize, nonce: usize, tag: usize| {
+        aead.encrypt(
+            &filled(key),
+            &filled(nonce),
             b"",
-            &mut data,
-            &mut tag,
-        );
+            &mut filled(64),
+            &mut filled(tag),
+        )
+        .err()
+    };
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::Aegis128L,
-            aegis::KEY_SIZE,
-            given,
-            "a key"
-        );
-    }
+    let keys = unexpected_refusals(
+        aegis128l::KEY_SIZE,
+        &|given| encrypt(given, aegis128l::NONCE_SIZE, aegis128l::TAG_SIZE),
+        &key_width(algorithm, aegis128l::KEY_SIZE),
+    );
+    let nonces = unexpected_refusals(
+        aegis128l::NONCE_SIZE,
+        &|given| encrypt(aegis128l::KEY_SIZE, given, aegis128l::TAG_SIZE),
+        &nonce_width(algorithm, aegis128l::NONCE_SIZE),
+    );
+    let tags = unexpected_refusals(
+        aegis128l::TAG_SIZE,
+        &|given| encrypt(aegis128l::KEY_SIZE, aegis128l::NONCE_SIZE, given),
+        &tag_width(algorithm, aegis128l::TAG_SIZE),
+    );
 
-    for given in every_width_but(aegis::NONCE_SIZE) {
-        let mut data = filled(64);
-        let mut tag = filled(aegis::TAG_SIZE);
-
-        let result = aead.encrypt(
-            &filled(aegis::KEY_SIZE),
-            &filled(given),
-            b"",
-            &mut data,
-            &mut tag,
-        );
-
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::Aegis128L,
-            aegis::NONCE_SIZE,
-            given,
-            "a nonce"
-        );
-    }
-
-    for given in every_width_but(aegis::TAG_SIZE) {
-        let mut data = filled(64);
-        let mut tag = filled(given);
-
-        let result = aead.encrypt(
-            &filled(aegis::KEY_SIZE),
-            &filled(aegis::NONCE_SIZE),
-            b"",
-            &mut data,
-            &mut tag,
-        );
-
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::Aegis128L,
-            aegis::TAG_SIZE,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(keys, Vec::new(), "a key");
+    assert_eq!(nonces, Vec::new(), "a nonce");
+    assert_eq!(tags, Vec::new(), "a tag");
 }
 
 proptest! {
@@ -623,15 +619,66 @@ proptest! {
         message in prop::collection::vec(any::<u8>(), 0..256),
     ) {
         let mut through = message.clone();
-        let mut through_tag = [0_u8; aegis::TAG_SIZE];
+        let mut through_tag = [0_u8; aegis128l::TAG_SIZE];
 
         Aead::from_algorithm(AeadAlgorithm::Aegis128L)
             .encrypt(&key, &nonce, &aad, &mut through, &mut through_tag)?;
 
         let mut direct = message.clone();
-        let mut direct_tag = [0_u8; aegis::TAG_SIZE];
+        let mut direct_tag = [0_u8; aegis128l::TAG_SIZE];
 
-        Aegis128L::new().encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
+        Aegis128L::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
+
+        prop_assert_eq!(through, direct);
+        prop_assert_eq!(through_tag, direct_tag);
+    }
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_encrypt_reports_a_key_of_another_width_to_aegis256() {
+    let aead = Aead::from_algorithm(AeadAlgorithm::Aegis256);
+    let mut data = filled(64);
+    let mut tag = [0_u8; aegis256::TAG_SIZE];
+
+    let refused = aead.encrypt(
+        &[0x42; aegis128l::KEY_SIZE],
+        &[0x17; aegis256::NONCE_SIZE],
+        b"",
+        &mut data,
+        &mut tag,
+    );
+
+    assert_eq!(
+        refused,
+        Err(AeadError::KeyWidth {
+            algorithm: AeadAlgorithm::Aegis256,
+            expected: 32,
+            given: 16,
+        })
+    );
+    assert_eq!(data, filled(64));
+}
+
+#[cfg(aes_asm)]
+proptest! {
+    #[test]
+    fn test_encrypt_answers_what_aegis256_answers(
+        key in prop::array::uniform32(any::<u8>()),
+        nonce in prop::array::uniform32(any::<u8>()),
+        aad in prop::collection::vec(any::<u8>(), 0..96),
+        message in prop::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let mut through = message.clone();
+        let mut through_tag = [0_u8; aegis256::TAG_SIZE];
+
+        Aead::from_algorithm(AeadAlgorithm::Aegis256)
+            .encrypt(&key, &nonce, &aad, &mut through, &mut through_tag)?;
+
+        let mut direct = message.clone();
+        let mut direct_tag = [0_u8; aegis256::TAG_SIZE];
+
+        Aegis256::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
 
         prop_assert_eq!(through, direct);
         prop_assert_eq!(through_tag, direct_tag);
@@ -710,139 +757,75 @@ fn test_decrypt_propagates_the_fuse_at_the_nth_call()
 
 #[test]
 fn test_decrypt_refuses_invalid_inputs_for_xchacha_variant() {
-    let aead = Aead::from_algorithm(AeadAlgorithm::XChachaPoly1305);
-
-    for given in every_width_but(chacha::KEY_SIZE) {
-        let mut data = filled(64);
-
-        let result = aead.decrypt(
-            &filled(given),
-            &filled(chacha::XNONCE_SIZE),
+    let algorithm = AeadAlgorithm::XChachaPoly1305;
+    let aead = Aead::from_algorithm(algorithm);
+    let decrypt = |key: usize, nonce: usize, tag: usize| {
+        aead.decrypt(
+            &filled(key),
+            &filled(nonce),
             b"",
-            &mut data,
-            &filled(poly1305::TAG_SIZE),
-        );
+            &mut filled(64),
+            &filled(tag),
+        )
+        .err()
+    };
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            chacha::KEY_SIZE,
-            given,
-            "a key"
-        );
-    }
+    let keys = unexpected_refusals(
+        chacha::KEY_SIZE,
+        &|given| decrypt(given, chacha::XNONCE_SIZE, poly1305::TAG_SIZE),
+        &key_width(algorithm, chacha::KEY_SIZE),
+    );
+    let nonces = unexpected_refusals(
+        chacha::XNONCE_SIZE,
+        &|given| decrypt(chacha::KEY_SIZE, given, poly1305::TAG_SIZE),
+        &nonce_width(algorithm, chacha::XNONCE_SIZE),
+    );
+    let tags = unexpected_refusals(
+        poly1305::TAG_SIZE,
+        &|given| decrypt(chacha::KEY_SIZE, chacha::XNONCE_SIZE, given),
+        &tag_width(algorithm, poly1305::TAG_SIZE),
+    );
 
-    for given in every_width_but(chacha::XNONCE_SIZE) {
-        let mut data = filled(64);
-
-        let result = aead.decrypt(
-            &filled(chacha::KEY_SIZE),
-            &filled(given),
-            b"",
-            &mut data,
-            &filled(poly1305::TAG_SIZE),
-        );
-
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            chacha::XNONCE_SIZE,
-            given,
-            "a nonce"
-        );
-    }
-
-    for given in every_width_but(poly1305::TAG_SIZE) {
-        let mut data = filled(64);
-
-        let result = aead.decrypt(
-            &filled(chacha::KEY_SIZE),
-            &filled(chacha::XNONCE_SIZE),
-            b"",
-            &mut data,
-            &filled(given),
-        );
-
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            poly1305::TAG_SIZE,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(keys, Vec::new(), "a key");
+    assert_eq!(nonces, Vec::new(), "a nonce");
+    assert_eq!(tags, Vec::new(), "a tag");
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_decrypt_refuses_invalid_inputs_for_aegis_variant() {
-    let aead = Aead::from_algorithm(AeadAlgorithm::Aegis128L);
-
-    for given in every_width_but(aegis::KEY_SIZE) {
-        let mut data = filled(64);
-
-        let result = aead.decrypt(
-            &filled(given),
-            &filled(aegis::NONCE_SIZE),
+    let algorithm = AeadAlgorithm::Aegis128L;
+    let aead = Aead::from_algorithm(algorithm);
+    let decrypt = |key: usize, nonce: usize, tag: usize| {
+        aead.decrypt(
+            &filled(key),
+            &filled(nonce),
             b"",
-            &mut data,
-            &filled(aegis::TAG_SIZE),
-        );
+            &mut filled(64),
+            &filled(tag),
+        )
+        .err()
+    };
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::Aegis128L,
-            aegis::KEY_SIZE,
-            given,
-            "a key"
-        );
-    }
+    let keys = unexpected_refusals(
+        aegis128l::KEY_SIZE,
+        &|given| decrypt(given, aegis128l::NONCE_SIZE, aegis128l::TAG_SIZE),
+        &key_width(algorithm, aegis128l::KEY_SIZE),
+    );
+    let nonces = unexpected_refusals(
+        aegis128l::NONCE_SIZE,
+        &|given| decrypt(aegis128l::KEY_SIZE, given, aegis128l::TAG_SIZE),
+        &nonce_width(algorithm, aegis128l::NONCE_SIZE),
+    );
+    let tags = unexpected_refusals(
+        aegis128l::TAG_SIZE,
+        &|given| decrypt(aegis128l::KEY_SIZE, aegis128l::NONCE_SIZE, given),
+        &tag_width(algorithm, aegis128l::TAG_SIZE),
+    );
 
-    for given in every_width_but(aegis::NONCE_SIZE) {
-        let mut data = filled(64);
-
-        let result = aead.decrypt(
-            &filled(aegis::KEY_SIZE),
-            &filled(given),
-            b"",
-            &mut data,
-            &filled(aegis::TAG_SIZE),
-        );
-
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::Aegis128L,
-            aegis::NONCE_SIZE,
-            given,
-            "a nonce"
-        );
-    }
-
-    for given in every_width_but(aegis::TAG_SIZE) {
-        let mut data = filled(64);
-
-        let result = aead.decrypt(
-            &filled(aegis::KEY_SIZE),
-            &filled(aegis::NONCE_SIZE),
-            b"",
-            &mut data,
-            &filled(given),
-        );
-
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::Aegis128L,
-            aegis::TAG_SIZE,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(keys, Vec::new(), "a key");
+    assert_eq!(nonces, Vec::new(), "a nonce");
+    assert_eq!(tags, Vec::new(), "a tag");
 }
 
 /// A tag the key never wrote does not open the message.
@@ -868,10 +851,10 @@ fn test_decrypt_propagates_a_tag_mismatch_for_xchacha_variant() {
 #[test]
 #[cfg(aes_asm)]
 fn test_decrypt_propagates_a_tag_mismatch_for_aegis_variant() {
-    let key = filled(aegis::KEY_SIZE);
-    let nonce = filled(aegis::NONCE_SIZE);
+    let key = filled(aegis128l::KEY_SIZE);
+    let nonce = filled(aegis128l::NONCE_SIZE);
     let mut data = filled(64);
-    let tag = filled(aegis::TAG_SIZE);
+    let tag = filled(aegis128l::TAG_SIZE);
 
     let result =
         Aead::from_algorithm(AeadAlgorithm::Aegis128L).decrypt(&key, &nonce, b"", &mut data, &tag);
@@ -926,9 +909,9 @@ proptest! {
         message in prop::collection::vec(any::<u8>(), 0..256),
     ) {
         let mut sealed = message.clone();
-        let mut tag = [0_u8; aegis::TAG_SIZE];
+        let mut tag = [0_u8; aegis128l::TAG_SIZE];
 
-        Aegis128L::new().encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
+        Aegis128L::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
 
         let mut through = sealed.clone();
 
@@ -937,7 +920,37 @@ proptest! {
 
         let mut direct = sealed.clone();
 
-        Aegis128L::new()
+        Aegis128L::new().expect("Infallible: this machine has aes")
+            .decrypt(&key, &nonce, &aad, &mut direct, &tag)
+            .map_err(|why| TestCaseError::fail(alloc::format!("{why}")))?;
+
+        prop_assert_eq!(&through, &direct);
+        prop_assert_eq!(&through, &message);
+    }
+}
+
+#[cfg(aes_asm)]
+proptest! {
+    #[test]
+    fn test_decrypt_answers_what_aegis256_answers(
+        key in prop::array::uniform32(any::<u8>()),
+        nonce in prop::array::uniform32(any::<u8>()),
+        aad in prop::collection::vec(any::<u8>(), 0..96),
+        message in prop::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let mut sealed = message.clone();
+        let mut tag = [0_u8; aegis256::TAG_SIZE];
+
+        Aegis256::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
+
+        let mut through = sealed.clone();
+
+        Aead::from_algorithm(AeadAlgorithm::Aegis256)
+            .decrypt(&key, &nonce, &aad, &mut through, &tag)?;
+
+        let mut direct = sealed.clone();
+
+        Aegis256::new().expect("Infallible: this machine has aes")
             .decrypt(&key, &nonce, &aad, &mut direct, &tag)
             .map_err(|why| TestCaseError::fail(alloc::format!("{why}")))?;
 
@@ -1046,7 +1059,11 @@ fn test_new_aegis_takes_aegis_on_this_machine() {
 fn test_supported_algorithms_names_what_this_machine_allows() {
     assert_eq!(
         Aead::supported_algorithms().as_slice(),
-        [AeadAlgorithm::XChachaPoly1305, AeadAlgorithm::Aegis128L]
+        [
+            AeadAlgorithm::XChachaPoly1305,
+            AeadAlgorithm::Aegis128L,
+            AeadAlgorithm::Aegis256
+        ]
     );
 }
 
@@ -1064,13 +1081,17 @@ fn test_supported_algorithms_with_names_chacha_where_there_is_no_aes() {
 
 #[test]
 #[cfg(aes_asm)]
-fn test_supported_algorithms_with_names_both_where_there_is_aes() {
+fn test_supported_algorithms_with_names_every_one_where_there_is_aes() {
     let supported =
         Aead::supported_algorithms_with(&forced(FeatureDetectorBehaviour::ForceAesTrue));
 
     assert_eq!(
         supported.as_slice(),
-        [AeadAlgorithm::XChachaPoly1305, AeadAlgorithm::Aegis128L]
+        [
+            AeadAlgorithm::XChachaPoly1305,
+            AeadAlgorithm::Aegis128L,
+            AeadAlgorithm::Aegis256
+        ]
     );
 }
 
@@ -1080,11 +1101,12 @@ fn test_supported_algorithms_with_names_both_where_there_is_aes() {
 /// construction rather than because some machine happened to allow it.
 #[test]
 fn test_supported_algorithms_with_always_names_chacha() {
-    for behaviour in every_behaviour() {
-        let supported = Aead::supported_algorithms_with(&forced(behaviour));
+    let leaving_chacha_out = failing(&every_behaviour(), &|behaviour| {
+        Aead::supported_algorithms_with(&forced(behaviour))
+            .contains(&AeadAlgorithm::XChachaPoly1305)
+    });
 
-        assert!(supported.contains(&AeadAlgorithm::XChachaPoly1305));
-    }
+    assert_eq!(leaving_chacha_out, Vec::new());
 }
 
 // === === === === === === === === === ===
@@ -1144,14 +1166,14 @@ fn test_variants_with_answers_with_both_where_there_is_aes() {
 
 #[test]
 fn test_variants_with_always_answers_with_chacha() {
-    for behaviour in every_behaviour() {
-        let variants = Aead::variants_with(&forced(behaviour));
+    let leaving_chacha_out = failing(&every_behaviour(), &|behaviour| {
+        Aead::variants_with(&forced(behaviour))
+            .xchachapoly1305
+            .algorithm()
+            == AeadAlgorithm::XChachaPoly1305
+    });
 
-        assert_eq!(
-            variants.xchachapoly1305.algorithm(),
-            AeadAlgorithm::XChachaPoly1305
-        );
-    }
+    assert_eq!(leaving_chacha_out, Vec::new());
 }
 
 // === === === === === === === === === ===
@@ -1178,7 +1200,9 @@ fn test_from_algorithm_answers_with_aegis_when_it_is_named() {
 #[test]
 #[cfg(aes_asm)]
 fn test_from_algorithm_reaches_every_algorithm_this_machine_names() {
-    for &algorithm in Aead::supported_algorithms().iter() {
-        assert_eq!(Aead::from_algorithm(algorithm).algorithm(), algorithm);
-    }
+    let answering_another = failing(&Aead::supported_algorithms(), &|algorithm| {
+        Aead::from_algorithm(algorithm).algorithm() == algorithm
+    });
+
+    assert_eq!(answering_another, Vec::new());
 }

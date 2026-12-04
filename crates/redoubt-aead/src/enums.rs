@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // See LICENSE in the repository root for full license text.
 
-use redoubt_aead_core::consts::{aegis, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis128l, aegis256, chacha, poly1305};
 use redoubt_codec::{
     BytesRequired, Decode, DecodeBuffer, DecodeError, DecodeSlice, Encode, EncodeError,
     EncodeSlice, OverflowError, PreAlloc, RedoubtCodecBuffer,
@@ -26,6 +26,9 @@ pub enum AeadAlgorithm {
     /// The AES round function used as a permutation, so only a machine with
     /// AES instructions has it.
     Aegis128L = 2,
+    /// AEGIS over a key and a nonce of thirty-two bytes, with the 256-bit tag.
+    /// Only a machine with AES instructions has it.
+    Aegis256 = 3,
 }
 
 /// Which call of an [`Aead`] refuses, for a caller that needs one to.
@@ -63,6 +66,7 @@ impl AeadAlgorithm {
         match said {
             _ if said == Self::XChachaPoly1305.said() => Some(Self::XChachaPoly1305),
             _ if said == Self::Aegis128L.said() => Some(Self::Aegis128L),
+            _ if said == Self::Aegis256.said() => Some(Self::Aegis256),
             _ => None,
         }
     }
@@ -72,7 +76,8 @@ impl AeadAlgorithm {
     pub const fn key_size(self) -> usize {
         match self {
             Self::XChachaPoly1305 => chacha::KEY_SIZE,
-            Self::Aegis128L => aegis::KEY_SIZE,
+            Self::Aegis128L => aegis128l::KEY_SIZE,
+            Self::Aegis256 => aegis256::KEY_SIZE,
         }
     }
 
@@ -82,7 +87,8 @@ impl AeadAlgorithm {
     pub const fn nonce_size(self) -> usize {
         match self {
             Self::XChachaPoly1305 => chacha::XNONCE_SIZE,
-            Self::Aegis128L => aegis::NONCE_SIZE,
+            Self::Aegis128L => aegis128l::NONCE_SIZE,
+            Self::Aegis256 => aegis256::NONCE_SIZE,
         }
     }
 
@@ -91,7 +97,8 @@ impl AeadAlgorithm {
     pub const fn tag_size(self) -> usize {
         match self {
             Self::XChachaPoly1305 => poly1305::TAG_SIZE,
-            Self::Aegis128L => aegis::TAG_SIZE,
+            Self::Aegis128L => aegis128l::TAG_SIZE,
+            Self::Aegis256 => aegis256::TAG_SIZE,
         }
     }
 }

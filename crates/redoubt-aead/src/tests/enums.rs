@@ -5,8 +5,8 @@
 use rstest::rstest;
 
 use redoubt_codec::{
-    BytesRequired, Decode, DecodeError, DecodeSlice, Encode, EncodeError, EncodeSlice, PreAlloc,
-    RedoubtCodecBuffer,
+    BytesRequired, Decode, DecodeBufferError, DecodeError, DecodeSlice, Encode, EncodeError,
+    EncodeSlice, PreAlloc, RedoubtCodecBuffer, RedoubtCodecBufferError,
 };
 
 use redoubt_aead_aegis128l::Aegis128L;
@@ -15,7 +15,11 @@ use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 
 use crate::enums::AeadAlgorithm;
 
-const EVERY: [AeadAlgorithm; 2] = [AeadAlgorithm::Aegis128L, AeadAlgorithm::XChachaPoly1305];
+const EVERY: [AeadAlgorithm; 3] = [
+    AeadAlgorithm::Aegis128L,
+    AeadAlgorithm::Aegis256,
+    AeadAlgorithm::XChachaPoly1305,
+];
 
 fn named(said: u8) -> bool {
     EVERY.iter().any(|algorithm| algorithm.said() == said)
@@ -28,6 +32,7 @@ fn named(said: u8) -> bool {
 #[rstest]
 #[case::xchachapoly1305(AeadAlgorithm::XChachaPoly1305, 1)]
 #[case::aegis128l(AeadAlgorithm::Aegis128L, 2)]
+#[case::aegis256(AeadAlgorithm::Aegis256, 3)]
 fn test_said_is_the_byte_the_variant_declares(
     #[case] algorithm: AeadAlgorithm,
     #[case] expected: u8,
@@ -159,7 +164,9 @@ fn test_encode_into_propagates_a_buffer_with_no_room() {
         assert!(
             matches!(
                 algorithm.encode_into(&mut buffer),
-                Err(EncodeError::RedoubtCodecBufferError(_))
+                Err(EncodeError::RedoubtCodecBufferError(
+                    RedoubtCodecBufferError::CapacityExceeded
+                ))
             ),
             "{algorithm:?}"
         );
@@ -175,7 +182,9 @@ fn test_encode_into_empties_a_buffer_it_could_not_write_to() {
 
     assert!(matches!(
         result,
-        Err(EncodeError::RedoubtCodecBufferError(_))
+        Err(EncodeError::RedoubtCodecBufferError(
+            RedoubtCodecBufferError::CapacityExceeded
+        ))
     ));
 
     // Assert zeroization!
@@ -215,7 +224,9 @@ fn test_decode_from_propagates_a_buffer_with_nothing_in_it() {
 
     assert!(matches!(
         algorithm.decode_from(&mut cursor),
-        Err(DecodeError::DecodeBufferError(_))
+        Err(DecodeError::DecodeBufferError(
+            DecodeBufferError::OutOfBounds
+        ))
     ));
 }
 
@@ -377,7 +388,9 @@ fn test_encode_slice_into_propagates_a_buffer_that_runs_out_partway() {
 
     assert!(matches!(
         AeadAlgorithm::encode_slice_into(&mut slice, &mut buffer),
-        Err(EncodeError::RedoubtCodecBufferError(_))
+        Err(EncodeError::RedoubtCodecBufferError(
+            RedoubtCodecBufferError::CapacityExceeded
+        ))
     ));
 }
 
@@ -421,7 +434,9 @@ fn test_decode_slice_from_propagates_a_message_that_runs_out_partway() {
 
     assert!(matches!(
         AeadAlgorithm::decode_slice_from(&mut slice, &mut cursor),
-        Err(DecodeError::DecodeBufferError(_))
+        Err(DecodeError::DecodeBufferError(
+            DecodeBufferError::OutOfBounds
+        ))
     ));
 }
 
@@ -466,7 +481,7 @@ fn test_decode_slice_from_reads_nothing_for_a_slice_with_nothing_in_it() {
 
 #[test]
 fn test_decode_slice_from_fills_the_slice_in_the_order_the_bytes_came() {
-    let mut slice = [AeadAlgorithm::default(); 2];
+    let mut slice = [AeadAlgorithm::default(); EVERY.len()];
     let mut bytes = EVERY.map(AeadAlgorithm::said);
     let mut cursor = &mut bytes[..];
 

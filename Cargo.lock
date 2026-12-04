@@ -36,6 +36,7 @@ dependencies = [
  "criterion",
  "redoubt-aead",
  "redoubt-aead-aegis128l",
+ "redoubt-aead-aegis256",
  "redoubt-aead-core",
  "redoubt-aead-xchachapoly1305",
  "redoubt-alloc",
@@ -889,9 +890,9 @@ dependencies = [
 name = "redoubt-aead"
 version = "0.1.0-rc.21"
 dependencies = [
- "cpufeatures 0.3.1",
  "proptest",
  "redoubt-aead-aegis128l",
+ "redoubt-aead-aegis256",
  "redoubt-aead-core",
  "redoubt-aead-xchachapoly1305",
  "redoubt-codec",
@@ -922,9 +923,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "redoubt-aead-aegis256"
+version = "0.1.0-rc.21"
+dependencies = [
+ "cc",
+ "crabgrind",
+ "proptest",
+ "redoubt-aead-core",
+ "redoubt-alloc",
+ "redoubt-eq",
+ "redoubt-forensics",
+ "redoubt-hkdf",
+ "redoubt-mem",
+ "redoubt-util",
+ "redoubt-zero",
+ "rstest",
+]
+
+[[package]]
 name = "redoubt-aead-core"
 version = "0.1.0-rc.21"
 dependencies = [
+ "cpufeatures 0.3.1",
  "crabgrind",
  "redoubt-eq",
  "rstest",

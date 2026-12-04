@@ -44,7 +44,7 @@ pub mod poly1305 {
 }
 
 /// AEGIS-128L.
-pub mod aegis {
+pub mod aegis128l {
     /// Bytes of key.
     pub const KEY_SIZE: usize = 16;
 
@@ -61,4 +61,20 @@ pub mod aegis {
     /// the number that decides whether a message has a tail — which is the only
     /// thing that makes either routine reach for the stack.
     pub const BLOCK_SIZE: usize = 32;
+}
+
+/// AEGIS-256.
+pub mod aegis256 {
+    /// Bytes of key.
+    pub const KEY_SIZE: usize = 32;
+
+    /// Bytes of nonce.
+    pub const NONCE_SIZE: usize = 32;
+
+    /// Bytes of tag: the longer of the two the construction defines, and the
+    /// only one written here.
+    pub const TAG_SIZE: usize = 32;
+
+    /// Bytes the state absorbs at a time: one block of sixteen.
+    pub const BLOCK_SIZE: usize = 16;
 }

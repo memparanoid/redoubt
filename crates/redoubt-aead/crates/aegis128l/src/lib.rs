@@ -42,8 +42,7 @@ pub use aegis128l::Aegis128L;
 
 /// Whether the build script found assembly for this target.
 ///
-/// False means [`Aegis128L`] has nothing to call and panics if it is asked to
-/// seal or open — the same answer a machine without the AES instructions gives,
-/// given before the first one rather than at it. It says nothing about whether
-/// the machine running the result has them.
+/// False means there is nothing to call, and [`Aegis128L::new`] answers `None`,
+/// as it does on a machine without the AES instructions. It says nothing about
+/// whether the machine running the result has them.
 pub const HAS_ASM: bool = cfg!(aegis128l_asm);

@@ -24,7 +24,7 @@ use core::fmt::Write;
 
 use rstest::rstest;
 
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt};
 use redoubt_hkdf::sha256;
 
@@ -206,7 +206,7 @@ fn row(msg_len: usize, turn: Turn) -> Result<String, AeadCoreError> {
             let aad = material(Field::Aad, aad_len, msg_len, aad_len, sample);
             let msg = material(Field::Msg, msg_len, msg_len, aad_len, sample);
 
-            let mut aead = Aegis128L::new();
+            let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
             let mut data = msg.clone();
             let mut tag = [0_u8; TAG_SIZE];
 

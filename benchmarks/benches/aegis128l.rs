@@ -28,7 +28,7 @@
 use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 
 use redoubt_aead_aegis128l::Aegis128L;
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 
 /// One block, a page, and then sizes where the per-call cost has stopped
@@ -52,7 +52,7 @@ fn bench_encrypt(c: &mut Criterion) {
 
     let key = key();
     let nonce = nonce();
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("this machine should have aes");
 
     for of in SIZES {
         let mut data = vec![0xAB_u8; of];
@@ -90,7 +90,7 @@ fn bench_decrypt(c: &mut Criterion) {
 
     let key = key();
     let nonce = nonce();
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("this machine should have aes");
 
     for of in SIZES {
         let mut data = vec![0xAB_u8; of];

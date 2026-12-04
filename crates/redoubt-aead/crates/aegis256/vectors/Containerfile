@@ -1,0 +1,29 @@
+# Copyright (c) 2025-2026 Federico Hoerth <memparanoid@gmail.com>
+# SPDX-License-Identifier: GPL-3.0-only
+# See LICENSE in the repository root for full license text.
+
+# libaegis, built from its own repository at one tag, for
+# generate_aegis256_digests.py. Official images only.
+#
+# Run through generate_aegis256_digests.sh, not by hand.
+
+# 3.22, by digest: a tag can be moved, and a digest names one image.
+FROM docker.io/library/alpine@sha256:9db2934886712d877c932e07249c75a59e6ca27adfbccc05261987a17bef2d63
+
+ARG LIBAEGIS_VERSION=0.10.6
+# The commit that tag named when this was written. A tag that has moved since
+# stops the build.
+ARG LIBAEGIS_COMMIT=3992508d3c9dfd87ed7ed769e65bb26a9281e592
+
+RUN apk add --no-cache build-base cmake git python3
+
+RUN git clone --depth 1 --branch "${LIBAEGIS_VERSION}" \
+        https://github.com/jedisct1/libaegis /src/libaegis \
+    && test "$(git -C /src/libaegis rev-parse HEAD)" = "${LIBAEGIS_COMMIT}" \
+    && cmake -S /src/libaegis -B /src/build \
+        -DBUILD_SHARED_LIBS=ON -DCMAKE_BUILD_TYPE=Release \
+    && cmake --build /src/build \
+    && cmake --install /src/build \
+    && rm -rf /src
+
+ENV LIBAEGIS_VERSION="${LIBAEGIS_VERSION}"

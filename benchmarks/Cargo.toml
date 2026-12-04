@@ -8,6 +8,7 @@ version.workspace = true
 redoubt-aead = { path = "../crates/redoubt-aead" }
 
 redoubt-aead-aegis128l       = { path = "../crates/redoubt-aead/crates/aegis128l" }
+redoubt-aead-aegis256        = { path = "../crates/redoubt-aead/crates/aegis256" }
 redoubt-aead-core            = { path = "../crates/redoubt-aead/crates/core" }
 redoubt-aead-xchachapoly1305 = { path = "../crates/redoubt-aead/crates/xchachapoly1305" }
 redoubt-alloc                = { path = "../crates/redoubt-alloc" }
@@ -58,3 +59,7 @@ name    = "xchachapoly1305"
 [[bench]]
 harness = false
 name    = "aegis128l"
+
+[[bench]]
+harness = false
+name    = "aead_variants"

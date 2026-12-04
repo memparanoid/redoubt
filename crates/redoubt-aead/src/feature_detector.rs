@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // See LICENSE in the repository root for full license text.
 
-#[derive(Default)]
+#[derive(Default, Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum FeatureDetectorBehaviour {
     #[default]
     None,
@@ -21,8 +21,7 @@ pub(crate) struct FeatureDetector {
 }
 
 impl FeatureDetector {
-    /// Where the assembly was never built there is nothing to ask about, and
-    /// `cpufeatures` is not a dependency of every target this compiles for.
+    /// Where the assembly was never built there is nothing to ask about.
     #[cfg(not(aes_asm))]
     pub(crate) fn platform_supports_aes(&self) -> bool {
         false
@@ -30,9 +29,7 @@ impl FeatureDetector {
 
     #[cfg(aes_asm)]
     pub(crate) fn platform_supports_aes(&self) -> bool {
-        cpufeatures::new!(aes_detection, "aes");
-
-        aes_detection::get()
+        redoubt_aead_core::machine_has_aes()
     }
 
     pub(crate) fn supports_aes(&self) -> bool {

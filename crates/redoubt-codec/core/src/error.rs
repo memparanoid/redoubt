@@ -7,6 +7,9 @@ use alloc::string::String;
 use core::error;
 use core::fmt;
 
+/// What a [`RedoubtCodecBuffer`] answers instead of taking a write.
+///
+/// [`RedoubtCodecBuffer`]: crate::RedoubtCodecBuffer
 #[derive(Debug, Eq, PartialEq)]
 pub enum RedoubtCodecBufferError {
     CapacityExceeded,
@@ -24,6 +27,7 @@ impl fmt::Display for RedoubtCodecBufferError {
 
 impl error::Error for RedoubtCodecBufferError {}
 
+/// What the bytes being decoded answer instead of a read.
 #[derive(Debug, Eq, PartialEq)]
 pub enum DecodeBufferError {
     OutOfBounds,
