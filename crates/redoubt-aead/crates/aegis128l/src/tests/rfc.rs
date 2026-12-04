@@ -109,7 +109,7 @@ fn test_encrypt_returns_the_published_ciphertext_and_tag(
     #[case] ct: &str,
     #[case] expected: &str,
 ) {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let (key, nonce) = widths(published::KEY, published::NONCE);
 
     let aad = hex_to_bytes(ad);
@@ -138,7 +138,7 @@ fn test_decrypt_returns_the_published_plaintext(
     #[case] tag: &str,
     #[case] expected: &str,
 ) -> Result<(), AeadCoreError> {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let (key, nonce) = widths(published::KEY, published::NONCE);
 
     let aad = hex_to_bytes(ad);
@@ -192,7 +192,7 @@ fn test_decrypt_rejects_what_the_draft_says_it_must(
     #[case] ct: &str,
     #[case] tag: &str,
 ) {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let (key, nonce) = widths(key, nonce);
 
     let aad = hex_to_bytes(ad);

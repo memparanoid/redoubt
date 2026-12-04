@@ -52,7 +52,7 @@ fn bench_encrypt(c: &mut Criterion) {
 
     let key = key();
     let nonce = nonce();
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("this machine should have aes");
 
     for of in SIZES {
         let mut data = vec![0xAB_u8; of];
@@ -90,7 +90,7 @@ fn bench_decrypt(c: &mut Criterion) {
 
     let key = key();
     let nonce = nonce();
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("this machine should have aes");
 
     for of in SIZES {
         let mut data = vec![0xAB_u8; of];

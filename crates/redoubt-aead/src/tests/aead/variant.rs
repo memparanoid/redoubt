@@ -52,13 +52,15 @@ fn test_new_takes_its_nonces_from_the_system_for_xchachapoly1305() -> TestResult
 #[test]
 #[cfg(aes_asm)]
 fn test_new_takes_its_nonces_from_the_system_for_aegis128l() -> TestResult {
-    new_takes_its_nonces_from_the_system(Aegis128L::new())
+    new_takes_its_nonces_from_the_system(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_new_takes_its_nonces_from_the_system_for_aegis256() -> TestResult {
-    new_takes_its_nonces_from_the_system(Aegis256::new())
+    new_takes_its_nonces_from_the_system(Aegis256::new().expect("Infallible: this machine has aes"))
 }
 
 // === === === === === === === === === ===
@@ -112,13 +114,19 @@ fn test_generate_nonce_propagates_the_entropy_error_for_xchachapoly1305() {
 #[test]
 #[cfg(aes_asm)]
 fn test_generate_nonce_propagates_the_entropy_error_for_aegis128l() {
-    generate_nonce_propagates_the_entropy_error(Aegis128L::new(), refusing());
+    generate_nonce_propagates_the_entropy_error(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        refusing(),
+    );
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_generate_nonce_propagates_the_entropy_error_for_aegis256() {
-    generate_nonce_propagates_the_entropy_error(Aegis256::new(), refusing());
+    generate_nonce_propagates_the_entropy_error(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+        refusing(),
+    );
 }
 
 #[test]
@@ -129,13 +137,17 @@ fn test_generate_nonce_answers_the_next_counter_each_time_for_xchachapoly1305() 
 #[test]
 #[cfg(aes_asm)]
 fn test_generate_nonce_answers_the_next_counter_each_time_for_aegis128l() -> TestResult {
-    generate_nonce_answers_the_next_counter_each_time(Aegis128L::new())
+    generate_nonce_answers_the_next_counter_each_time(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_generate_nonce_answers_the_next_counter_each_time_for_aegis256() -> TestResult {
-    generate_nonce_answers_the_next_counter_each_time(Aegis256::new())
+    generate_nonce_answers_the_next_counter_each_time(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 // === === === === === === === === === ===
@@ -186,13 +198,19 @@ fn test_encrypt_with_seals_as_the_member_does_for_xchachapoly1305() -> TestResul
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_with_seals_as_the_member_does_for_aegis128l() -> TestResult {
-    encrypt_with_seals_as_the_member_does(Aegis128L::new(), Aegis128L::new())
+    encrypt_with_seals_as_the_member_does(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_with_seals_as_the_member_does_for_aegis256() -> TestResult {
-    encrypt_with_seals_as_the_member_does(Aegis256::new(), Aegis256::new())
+    encrypt_with_seals_as_the_member_does(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 // === === === === === === === === === ===
@@ -209,7 +227,7 @@ fn test_algorithm_names_xchachapoly1305() {
 #[test]
 #[cfg(aes_asm)]
 fn test_algorithm_names_aegis128l() {
-    let variant = AeadVariant::new(Aegis128L::new());
+    let variant = AeadVariant::new(Aegis128L::new().expect("Infallible: this machine has aes"));
 
     assert_eq!(variant.algorithm(), AeadAlgorithm::Aegis128L);
 }
@@ -217,7 +235,7 @@ fn test_algorithm_names_aegis128l() {
 #[test]
 #[cfg(aes_asm)]
 fn test_algorithm_names_aegis256() {
-    let variant = AeadVariant::new(Aegis256::new());
+    let variant = AeadVariant::new(Aegis256::new().expect("Infallible: this machine has aes"));
 
     assert_eq!(variant.algorithm(), AeadAlgorithm::Aegis256);
 }
@@ -291,13 +309,19 @@ fn test_encrypt_propagates_the_entropy_error_and_seals_nothing_for_xchachapoly13
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_propagates_the_entropy_error_and_seals_nothing_for_aegis128l() -> TestResult {
-    encrypt_propagates_the_entropy_error_and_seals_nothing(Aegis128L::new(), refusing())
+    encrypt_propagates_the_entropy_error_and_seals_nothing(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        refusing(),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_propagates_the_entropy_error_and_seals_nothing_for_aegis256() -> TestResult {
-    encrypt_propagates_the_entropy_error_and_seals_nothing(Aegis256::new(), refusing())
+    encrypt_propagates_the_entropy_error_and_seals_nothing(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+        refusing(),
+    )
 }
 
 #[test]
@@ -308,13 +332,17 @@ fn test_encrypt_hands_back_the_nonce_decrypt_opens_with_for_xchachapoly1305() ->
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_hands_back_the_nonce_decrypt_opens_with_for_aegis128l() -> TestResult {
-    encrypt_hands_back_the_nonce_decrypt_opens_with(Aegis128L::new())
+    encrypt_hands_back_the_nonce_decrypt_opens_with(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_encrypt_hands_back_the_nonce_decrypt_opens_with_for_aegis256() -> TestResult {
-    encrypt_hands_back_the_nonce_decrypt_opens_with(Aegis256::new())
+    encrypt_hands_back_the_nonce_decrypt_opens_with(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 // === === === === === === === === === ===
@@ -351,11 +379,15 @@ fn test_decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data_for_xchach
 #[cfg(aes_asm)]
 fn test_decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data_for_aegis128l() -> TestResult
 {
-    decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data(Aegis128L::new())
+    decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data_for_aegis256() -> TestResult {
-    decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data(Aegis256::new())
+    decrypt_propagates_a_tag_that_sealed_nothing_and_empties_data(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }

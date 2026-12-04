@@ -36,7 +36,9 @@ fn sealed(key: &[u8; KEY_SIZE], nonce: &[u8; NONCE_SIZE]) -> ([u8; 200], [u8; TA
     let mut data = [0x3C_u8; 200];
     let mut tag = [0_u8; TAG_SIZE];
 
-    Aegis256::new().encrypt(key, nonce, b"aad", &mut data, &mut tag);
+    Aegis256::new()
+        .expect("Infallible: this machine has aes")
+        .encrypt(key, nonce, b"aad", &mut data, &mut tag);
 
     (data, tag)
 }
@@ -82,7 +84,9 @@ fn test_encrypt_branches_on_nothing() {
     as_secret(&nonce);
     as_secret(&data);
 
-    Aegis256::new().encrypt(&key, &nonce, b"aad", &mut data, &mut tag);
+    Aegis256::new()
+        .expect("Infallible: this machine has aes")
+        .encrypt(&key, &nonce, b"aad", &mut data, &mut tag);
 
     core::hint::black_box((&data, &tag));
 }
@@ -102,7 +106,9 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_matches() {
     as_secret(&nonce);
     as_secret(&data);
 
-    let answer = Aegis256::new().decrypt(&key, &nonce, b"aad", &mut data, &tag);
+    let answer = Aegis256::new()
+        .expect("Infallible: this machine has aes")
+        .decrypt(&key, &nonce, b"aad", &mut data, &tag);
 
     assert_eq!(answer, Ok(()));
 
@@ -122,7 +128,9 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_does_not_match() {
     as_secret(&nonce);
     as_secret(&data);
 
-    let answer = Aegis256::new().decrypt(&key, &nonce, b"aad", &mut data, &tag);
+    let answer = Aegis256::new()
+        .expect("Infallible: this machine has aes")
+        .decrypt(&key, &nonce, b"aad", &mut data, &tag);
 
     assert_eq!(answer, Err(AeadCoreError::AuthenticationFailed));
 

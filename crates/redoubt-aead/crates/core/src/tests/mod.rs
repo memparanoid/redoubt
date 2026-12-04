@@ -6,4 +6,5 @@
 mod constant_time;
 
 mod declassify;
+mod detection;
 mod error;

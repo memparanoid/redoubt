@@ -5,24 +5,37 @@
 //! The seam between the traits and the two routines.
 
 use redoubt_aead_core::consts::aegis256::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
-use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, declassify};
+use redoubt_aead_core::{
+    AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, declassify, machine_has_aes,
+};
 use redoubt_eq::constant_time_eq;
 use redoubt_zero::FastZeroizable;
 
+use crate::HAS_ASM;
 use crate::asm;
 
 /// AEGIS-256: one key, one nonce, one message.
 ///
 /// It holds nothing: the state lives in the vector registers for the length of
 /// a call, and the key arrives at each call and leaves with it.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Aegis256;
+///
+/// One exists only where its assembly was built and the processor has AES
+/// instructions: the private field keeps [`Aegis256::new`] the only way in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Aegis256(());
 
 impl Aegis256 {
-    /// One.
+    pub(crate) fn new_with(has_aes: bool) -> Option<Self> {
+        (HAS_ASM && has_aes).then_some(Self(()))
+    }
+}
+
+impl Aegis256 {
+    /// One, where this build has the assembly and the processor running it has
+    /// AES instructions; nothing otherwise.
     #[must_use]
-    pub fn new() -> Self {
-        Self
+    pub fn new() -> Option<Self> {
+        Self::new_with(machine_has_aes())
     }
 }
 

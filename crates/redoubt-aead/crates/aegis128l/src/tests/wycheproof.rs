@@ -45,7 +45,7 @@ fn widths(case: &TestCase) -> Option<([u8; KEY_SIZE], [u8; NONCE_SIZE], [u8; TAG
 
 #[test]
 fn test_encrypt_returns_the_ciphertext_and_tag_the_corpus_publishes() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {
@@ -91,7 +91,7 @@ fn test_encrypt_returns_the_ciphertext_and_tag_the_corpus_publishes() {
 
 #[test]
 fn test_decrypt_accepts_what_the_corpus_calls_valid() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {
@@ -127,7 +127,7 @@ fn test_decrypt_accepts_what_the_corpus_calls_valid() {
 
 #[test]
 fn test_decrypt_refuses_what_the_corpus_calls_invalid() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {
@@ -167,7 +167,7 @@ fn test_decrypt_refuses_what_the_corpus_calls_invalid() {
 /// wipe having run.
 #[test]
 fn test_decrypt_empties_the_buffer_of_what_the_corpus_refuses() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {
@@ -215,7 +215,7 @@ fn test_decrypt_empties_the_buffer_of_what_the_corpus_refuses() {
 /// that stopped at the first difference, passes the corpus and fails here.
 #[test]
 fn test_decrypt_refuses_a_tag_with_one_bit_turned_over() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {
@@ -263,7 +263,7 @@ fn test_decrypt_refuses_a_tag_with_one_bit_turned_over() {
 /// before anybody reads which published value moved.
 #[test]
 fn test_decrypt_then_encrypt_returns_the_corpus_to_itself() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {

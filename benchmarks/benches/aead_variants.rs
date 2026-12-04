@@ -18,12 +18,15 @@ use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 
 const SIZES: [usize; 4] = [64, 256, 1024, 16384];
 
-fn bench_encrypt<A>(c: &mut Criterion, name: &str, key: A::Key, nonce: A::Nonce, mut tag: A::Tag)
-where
-    A: AeadEncrypt + Default,
-{
+fn bench_encrypt<A: AeadEncrypt>(
+    c: &mut Criterion,
+    name: &str,
+    mut aead: A,
+    key: A::Key,
+    nonce: A::Nonce,
+    mut tag: A::Tag,
+) {
     let mut group = c.benchmark_group(format!("aead_variants/{name}/encrypt"));
-    let mut aead = A::default();
 
     for of in SIZES {
         let mut data = vec![0xAB_u8; of];
@@ -48,12 +51,15 @@ where
 
 /// The ciphertext is put back before each iteration: deciphering it leaves the
 /// plaintext where it was, and a second pass would be refused.
-fn bench_decrypt<A>(c: &mut Criterion, name: &str, key: A::Key, nonce: A::Nonce, mut tag: A::Tag)
-where
-    A: AeadEncrypt + AeadDecrypt + Default,
-{
+fn bench_decrypt<A: AeadEncrypt + AeadDecrypt>(
+    c: &mut Criterion,
+    name: &str,
+    mut aead: A,
+    key: A::Key,
+    nonce: A::Nonce,
+    mut tag: A::Tag,
+) {
     let mut group = c.benchmark_group(format!("aead_variants/{name}/decrypt"));
-    let mut aead = A::default();
 
     for of in SIZES {
         let mut data = vec![0xAB_u8; of];
@@ -88,8 +94,10 @@ fn bench_aegis128l(c: &mut Criterion) {
     let nonce = [0x17; aegis128l::NONCE_SIZE];
     let tag = [0; aegis128l::TAG_SIZE];
 
-    bench_encrypt::<Aegis128L>(c, "aegis128l", key, nonce, tag);
-    bench_decrypt::<Aegis128L>(c, "aegis128l", key, nonce, tag);
+    let aegis = Aegis128L::new().expect("this machine should have aes");
+
+    bench_encrypt(c, "aegis128l", aegis, key, nonce, tag);
+    bench_decrypt(c, "aegis128l", aegis, key, nonce, tag);
 }
 
 fn bench_aegis256(c: &mut Criterion) {
@@ -97,8 +105,10 @@ fn bench_aegis256(c: &mut Criterion) {
     let nonce = [0x17; aegis256::NONCE_SIZE];
     let tag = [0; aegis256::TAG_SIZE];
 
-    bench_encrypt::<Aegis256>(c, "aegis256", key, nonce, tag);
-    bench_decrypt::<Aegis256>(c, "aegis256", key, nonce, tag);
+    let aegis = Aegis256::new().expect("this machine should have aes");
+
+    bench_encrypt(c, "aegis256", aegis, key, nonce, tag);
+    bench_decrypt(c, "aegis256", aegis, key, nonce, tag);
 }
 
 fn bench_xchachapoly1305(c: &mut Criterion) {
@@ -106,8 +116,22 @@ fn bench_xchachapoly1305(c: &mut Criterion) {
     let nonce = [0x17; chacha::XNONCE_SIZE];
     let tag = [0; poly1305::TAG_SIZE];
 
-    bench_encrypt::<XChaCha20Poly1305>(c, "xchachapoly1305", key, nonce, tag);
-    bench_decrypt::<XChaCha20Poly1305>(c, "xchachapoly1305", key, nonce, tag);
+    bench_encrypt(
+        c,
+        "xchachapoly1305",
+        XChaCha20Poly1305::new(),
+        key,
+        nonce,
+        tag,
+    );
+    bench_decrypt(
+        c,
+        "xchachapoly1305",
+        XChaCha20Poly1305::new(),
+        key,
+        nonce,
+        tag,
+    );
 }
 
 criterion_group!(
