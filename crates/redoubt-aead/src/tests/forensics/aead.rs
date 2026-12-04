@@ -13,12 +13,18 @@
 use alloc::vec;
 use alloc::vec::Vec;
 
+use redoubt_aead_core::AeadCoreError;
+use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_forensics::{AnyError, Forensics, Watching, capture, forensics, is_found};
 use redoubt_zero::FastZeroizable;
 
-use crate::aead::Aead;
+#[cfg(aes_asm)]
+use redoubt_aead_aegis128l::Aegis128L;
+
+use crate::aead::{Aead, AeadVariant};
 use crate::enums::AeadAlgorithm;
 use crate::errors::AeadError;
+use crate::sealed::FixedWidth;
 
 use crate::tests::forensics::support::{backwards, giving};
 
@@ -349,6 +355,644 @@ fn holding(what: &[u8]) -> Vec<u8> {
 }
 
 // ============================================================================
+// AeadVariant::new
+// ============================================================================
+
+#[test]
+#[ignore = "Holds no secret: it keeps a cipher and a nonce counter."]
+fn test_making_a_variant_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// AeadVariant::new_with
+// ============================================================================
+
+#[test]
+#[ignore = "Holds no secret: it keeps a cipher and the nonce counter handed in."]
+fn test_making_a_variant_with_its_nonces_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// AeadVariant::generate_nonce
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: a nonce and its counter are public."]
+fn test_generating_a_nonce_for_a_variant_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// AeadVariant::encrypt_with
+// ============================================================================
+
+macro_rules! test_what_encrypting_with_a_given_nonce_leaves {
+    (
+        $(#[$gate:meta])*
+        $found:ident, $leaves:ident,
+        $member:expr, $key:expr, $nonce:expr, $plaintext:expr, $ciphertext:expr, $tag:expr $(,)?
+    ) => {
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $found() -> Result<(), AnyError> {
+            let mut watch = Forensics::watching(&backwards(&$ciphertext))?;
+
+            let mut variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut tag = vec![0_u8; $tag.len()];
+
+            forensics!({
+                // Leaked and not a local: a local is dropped at the end of the
+                // block, and its drop empties or frees what the operation wrote
+                // before the photograph.
+                let data = holding(&$plaintext).leak();
+                let key_array = FixedWidth::from_slice(&key).expect("Infallible: the key is the member's width");
+                let tag_array = FixedWidth::from_mut_slice(&mut tag).expect("Infallible: the tag is the member's width");
+
+                capture(|| variant.encrypt_with(key_array, &$nonce, AAD, data, tag_array));
+
+                key.fast_zeroize();
+            });
+
+            is_found(&watch.snapshot()?, "a message a variant sealed under a given nonce, and kept");
+
+            Ok(())
+        }
+
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $leaves() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[("key", &backwards(&$key)), ("plaintext", &backwards(&$plaintext))])?;
+
+            let mut variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$plaintext);
+            let mut tag = vec![0_u8; $tag.len()];
+
+            forensics!({
+                let key_array = FixedWidth::from_slice(&key).expect("Infallible: the key is the member's width");
+                let tag_array = FixedWidth::from_mut_slice(&mut tag).expect("Infallible: the tag is the member's width");
+
+                capture(|| variant.encrypt_with(key_array, &$nonce, AAD, &mut data, tag_array));
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The key is the caller's. The buffer holds the ciphertext
+                // and the tag is public, so both stay.
+                key.fast_zeroize();
+            });
+
+            watching.none_left("encrypting with a variant under a given nonce")?;
+
+            Ok(())
+        }
+    };
+}
+
+test_what_encrypting_with_a_given_nonce_leaves!(
+    test_what_encrypting_with_a_xchacha_variant_under_a_given_nonce_wrote_is_found_while_the_buffer_holds_it,
+    test_encrypting_with_a_xchacha_variant_under_a_given_nonce_leaves_nothing,
+    XChaCha20Poly1305::new(),
+    CHACHA_KEY,
+    CHACHA_NONCE,
+    CHACHA_PLAINTEXT,
+    CHACHA_CIPHERTEXT,
+    CHACHA_TAG,
+);
+
+test_what_encrypting_with_a_given_nonce_leaves!(
+    #[cfg(aes_asm)]
+    test_what_encrypting_with_an_aegis128l_variant_under_a_given_nonce_wrote_is_found_while_the_buffer_holds_it,
+    test_encrypting_with_an_aegis128l_variant_under_a_given_nonce_leaves_nothing,
+    Aegis128L::new(),
+    AEGIS_KEY,
+    AEGIS_NONCE,
+    AEGIS_PLAINTEXT,
+    AEGIS_CIPHERTEXT,
+    AEGIS_TAG,
+);
+
+// ============================================================================
+// AeadVariant::encrypt_slices
+// ============================================================================
+
+macro_rules! test_what_encrypting_slices_leaves {
+    (
+        $(#[$gate:meta])*
+        $found:ident, $leaves:ident, $refused:ident,
+        $member:expr, $algorithm:expr, $key:expr, $nonce:expr, $plaintext:expr, $ciphertext:expr,
+        $tag:expr $(,)?
+    ) => {
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $found() -> Result<(), AnyError> {
+            let mut watch = Forensics::watching(&backwards(&$ciphertext))?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut tag = vec![0_u8; $tag.len()];
+
+            forensics!({
+                // Leaked and not a local: a local is dropped at the end of the
+                // block, and its drop empties or frees what the operation wrote
+                // before the photograph.
+                let data = holding(&$plaintext).leak();
+
+                capture(|| variant.encrypt_slices(&key, &$nonce, AAD, data, &mut tag))?;
+
+                key.fast_zeroize();
+            });
+
+            is_found(&watch.snapshot()?, "a message a variant sealed from slices, and kept");
+
+            Ok(())
+        }
+
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $leaves() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[("key", &backwards(&$key)), ("plaintext", &backwards(&$plaintext))])?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$plaintext);
+            let mut tag = vec![0_u8; $tag.len()];
+
+            forensics!({
+                capture(|| variant.encrypt_slices(&key, &$nonce, AAD, &mut data, &mut tag))?;
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The key is the caller's. The buffer holds the ciphertext
+                // and the tag is public, so both stay.
+                key.fast_zeroize();
+            });
+
+            watching.none_left("encrypting slices with a variant")?;
+
+            Ok(())
+        }
+
+        /// The key is converted before the nonce is, so it has been read
+        /// when the width is refused.
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $refused() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[("key", &backwards(&$key)), ("plaintext", &backwards(&$plaintext))])?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$plaintext);
+            let mut tag = vec![0_u8; $tag.len()];
+
+            forensics!({
+                let refused = capture(|| {
+                    variant.encrypt_slices(&key, &$nonce[1..], AAD, &mut data, &mut tag)
+                });
+
+                assert!(
+                    matches!(
+                        refused,
+                        Err(AeadError::NonceWidth { algorithm, expected, given })
+                            if algorithm == $algorithm && expected == $nonce.len() && given == $nonce.len() - 1
+                    ),
+                    "a nonce of the wrong width was not refused: {refused:?}"
+                );
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The key and the plaintext, which nothing sealed, are the
+                // caller's.
+                key.fast_zeroize();
+                data.fast_zeroize();
+            });
+
+            watching.none_left("encrypting slices with a variant under a nonce of the wrong width")?;
+
+            Ok(())
+        }
+    };
+}
+
+test_what_encrypting_slices_leaves!(
+    test_what_encrypting_slices_with_a_xchacha_variant_wrote_is_found_while_the_buffer_holds_it,
+    test_encrypting_slices_with_a_xchacha_variant_leaves_nothing,
+    test_encrypting_slices_with_a_xchacha_variant_under_a_nonce_of_the_wrong_width_leaves_nothing,
+    XChaCha20Poly1305::new(),
+    AeadAlgorithm::XChachaPoly1305,
+    CHACHA_KEY,
+    CHACHA_NONCE,
+    CHACHA_PLAINTEXT,
+    CHACHA_CIPHERTEXT,
+    CHACHA_TAG,
+);
+
+test_what_encrypting_slices_leaves!(
+    #[cfg(aes_asm)]
+    test_what_encrypting_slices_with_an_aegis128l_variant_wrote_is_found_while_the_buffer_holds_it,
+    test_encrypting_slices_with_an_aegis128l_variant_leaves_nothing,
+    test_encrypting_slices_with_an_aegis128l_variant_under_a_nonce_of_the_wrong_width_leaves_nothing,
+    Aegis128L::new(),
+    AeadAlgorithm::Aegis128L,
+    AEGIS_KEY,
+    AEGIS_NONCE,
+    AEGIS_PLAINTEXT,
+    AEGIS_CIPHERTEXT,
+    AEGIS_TAG,
+);
+
+// ============================================================================
+// AeadVariant::decrypt_slices
+// ============================================================================
+
+macro_rules! test_what_decrypting_slices_leaves {
+    (
+        $(#[$gate:meta])*
+        $found:ident, $leaves:ident, $refused:ident, $narrow:ident,
+        $member:expr, $algorithm:expr, $key:expr, $nonce:expr, $plaintext:expr, $ciphertext:expr,
+        $tag:expr $(,)?
+    ) => {
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $found() -> Result<(), AnyError> {
+            let mut watch = Forensics::watching(&backwards(&$plaintext))?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+
+            forensics!({
+                // Leaked and not a local: a local is dropped at the end of the
+                // block, and its drop empties or frees what the operation wrote
+                // before the photograph.
+                let data = holding(&$ciphertext).leak();
+
+                capture(|| variant.decrypt_slices(&key, &$nonce, AAD, data, &$tag))?;
+
+                key.fast_zeroize();
+            });
+
+            is_found(&watch.snapshot()?, "a message a variant opened from slices, and kept");
+
+            Ok(())
+        }
+
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $leaves() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[
+                ("key", &backwards(&$key)),
+                ("plaintext", &backwards(&$plaintext)),
+                ("tag", &backwards(&$tag)),
+            ])?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$ciphertext);
+            let mut given = holding(&$tag);
+
+            forensics!({
+                capture(|| variant.decrypt_slices(&key, &$nonce, AAD, &mut data, &given))?;
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The plaintext, the key and the tag handed in are the
+                // caller's.
+                data.fast_zeroize();
+                key.fast_zeroize();
+                given.fast_zeroize();
+            });
+
+            watching.none_left("decrypting slices with a variant")?;
+
+            Ok(())
+        }
+
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $refused() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[
+                ("key", &backwards(&$key)),
+                ("plaintext", &backwards(&$plaintext)),
+                ("tag", &backwards(&$tag)),
+            ])?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$ciphertext);
+
+            forensics!({
+                let refused = capture(|| variant.decrypt_slices(&key, &$nonce, AAD, &mut data, &WRONG));
+
+                assert_eq!(refused, Err(AeadError::Core(AeadCoreError::AuthenticationFailed)));
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The buffer is not emptied here: that is the refusal's to
+                // do, and emptying it here would keep this absence green
+                // without it.
+                key.fast_zeroize();
+            });
+
+            watching.none_left("decrypting slices with a variant under a wrong tag")?;
+
+            Ok(())
+        }
+
+        /// The key is converted before the nonce is, so it has been read
+        /// when the width is refused.
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $narrow() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[("key", &backwards(&$key))])?;
+
+            let variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$ciphertext);
+
+            forensics!({
+                let refused = capture(|| {
+                    variant.decrypt_slices(&key, &$nonce[1..], AAD, &mut data, &$tag)
+                });
+
+                assert!(
+                    matches!(
+                        refused,
+                        Err(AeadError::NonceWidth { algorithm, expected, given })
+                            if algorithm == $algorithm && expected == $nonce.len() && given == $nonce.len() - 1
+                    ),
+                    "a nonce of the wrong width was not refused: {refused:?}"
+                );
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The key is the caller's; the buffer holds the ciphertext,
+                // which is public.
+                key.fast_zeroize();
+            });
+
+            watching.none_left("decrypting slices with a variant under a nonce of the wrong width")?;
+
+            Ok(())
+        }
+    };
+}
+
+test_what_decrypting_slices_leaves!(
+    test_what_decrypting_slices_with_a_xchacha_variant_wrote_is_found_while_the_buffer_holds_it,
+    test_decrypting_slices_with_a_xchacha_variant_leaves_nothing,
+    test_decrypting_slices_with_a_xchacha_variant_under_a_wrong_tag_leaves_nothing,
+    test_decrypting_slices_with_a_xchacha_variant_under_a_nonce_of_the_wrong_width_leaves_nothing,
+    XChaCha20Poly1305::new(),
+    AeadAlgorithm::XChachaPoly1305,
+    CHACHA_KEY,
+    CHACHA_NONCE,
+    CHACHA_PLAINTEXT,
+    CHACHA_CIPHERTEXT,
+    CHACHA_TAG,
+);
+
+test_what_decrypting_slices_leaves!(
+    #[cfg(aes_asm)]
+    test_what_decrypting_slices_with_an_aegis128l_variant_wrote_is_found_while_the_buffer_holds_it,
+    test_decrypting_slices_with_an_aegis128l_variant_leaves_nothing,
+    test_decrypting_slices_with_an_aegis128l_variant_under_a_wrong_tag_leaves_nothing,
+    test_decrypting_slices_with_an_aegis128l_variant_under_a_nonce_of_the_wrong_width_leaves_nothing,
+    Aegis128L::new(),
+    AeadAlgorithm::Aegis128L,
+    AEGIS_KEY,
+    AEGIS_NONCE,
+    AEGIS_PLAINTEXT,
+    AEGIS_CIPHERTEXT,
+    AEGIS_TAG,
+);
+
+// ============================================================================
+// AeadVariant::algorithm
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: it names the cipher."]
+fn test_naming_a_variant_s_algorithm_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// AeadVariant::encrypt
+// ============================================================================
+
+macro_rules! test_what_encrypting_with_a_variant_leaves {
+    (
+        $(#[$gate:meta])*
+        $leaves:ident,
+        $member:expr, $key:expr, $plaintext:expr, $tag:expr $(,)?
+    ) => {
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $leaves() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[("key", &backwards(&$key)), ("plaintext", &backwards(&$plaintext))])?;
+
+            let mut variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$plaintext);
+            let mut tag = vec![0_u8; $tag.len()];
+
+            forensics!({
+                let key_array = FixedWidth::from_slice(&key).expect("Infallible: the key is the member's width");
+                let tag_array = FixedWidth::from_mut_slice(&mut tag).expect("Infallible: the tag is the member's width");
+
+                capture(|| variant.encrypt(key_array, AAD, &mut data, tag_array))?;
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The key is the caller's. The buffer holds the ciphertext,
+                // and the tag and the nonce handed back are public, so they
+                // stay.
+                key.fast_zeroize();
+            });
+
+            watching.none_left("encrypting with a variant")?;
+
+            Ok(())
+        }
+    };
+}
+
+test_what_encrypting_with_a_variant_leaves!(
+    test_encrypting_with_a_xchacha_variant_leaves_nothing,
+    XChaCha20Poly1305::new(),
+    CHACHA_KEY,
+    CHACHA_PLAINTEXT,
+    CHACHA_TAG,
+);
+
+test_what_encrypting_with_a_variant_leaves!(
+    #[cfg(aes_asm)]
+    test_encrypting_with_an_aegis128l_variant_leaves_nothing,
+    Aegis128L::new(),
+    AEGIS_KEY,
+    AEGIS_PLAINTEXT,
+    AEGIS_TAG,
+);
+
+// ============================================================================
+// AeadVariant::decrypt
+// ============================================================================
+
+macro_rules! test_what_decrypting_with_a_variant_leaves {
+    (
+        $(#[$gate:meta])*
+        $found:ident, $leaves:ident, $refused:ident,
+        $member:expr, $key:expr, $nonce:expr, $plaintext:expr, $ciphertext:expr, $tag:expr $(,)?
+    ) => {
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $found() -> Result<(), AnyError> {
+            let mut watch = Forensics::watching(&backwards(&$plaintext))?;
+
+            let mut variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+
+            forensics!({
+                // Leaked and not a local: a local is dropped at the end of the
+                // block, and its drop empties or frees what the operation wrote
+                // before the photograph.
+                let data = holding(&$ciphertext).leak();
+                let key_array = FixedWidth::from_slice(&key).expect("Infallible: the key is the member's width");
+
+                capture(|| variant.decrypt(key_array, &$nonce, AAD, data, &$tag))?;
+
+                key.fast_zeroize();
+            });
+
+            is_found(&watch.snapshot()?, "a message a variant opened, and kept");
+
+            Ok(())
+        }
+
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $leaves() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[
+                ("key", &backwards(&$key)),
+                ("plaintext", &backwards(&$plaintext)),
+                ("tag", &backwards(&$tag)),
+            ])?;
+
+            let mut variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$ciphertext);
+            let mut given = holding(&$tag);
+
+            forensics!({
+                let key_array = FixedWidth::from_slice(&key).expect("Infallible: the key is the member's width");
+                let tag_array = FixedWidth::from_slice(&given).expect("Infallible: the tag is the member's width");
+
+                capture(|| variant.decrypt(key_array, &$nonce, AAD, &mut data, tag_array))?;
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The plaintext, the key and the tag handed in are the
+                // caller's.
+                data.fast_zeroize();
+                key.fast_zeroize();
+                given.fast_zeroize();
+            });
+
+            watching.none_left("decrypting with a variant")?;
+
+            Ok(())
+        }
+
+        $(#[$gate])*
+        #[redoubt_forensics::test]
+        fn $refused() -> Result<(), AnyError> {
+            let mut watching = Watching::start(&[
+                ("key", &backwards(&$key)),
+                ("plaintext", &backwards(&$plaintext)),
+                ("tag", &backwards(&$tag)),
+            ])?;
+
+            let mut variant = AeadVariant::new($member);
+            let mut key = holding(&$key);
+            let mut data = holding(&$ciphertext);
+
+            forensics!({
+                let key_array = FixedWidth::from_slice(&key).expect("Infallible: the key is the member's width");
+
+                let refused = capture(|| variant.decrypt(key_array, &$nonce, AAD, &mut data, &WRONG));
+
+                assert_eq!(refused, Err(AeadCoreError::AuthenticationFailed));
+
+                // CORRECTNESS: after the capture. A call made before it writes
+                // over the stack and the registers the operation left, and
+                // then the absence below is about that call and not about the
+                // operation.
+                //
+                // The buffer is not emptied here: that is the refusal's to
+                // do, and emptying it here would keep this absence green
+                // without it.
+                key.fast_zeroize();
+            });
+
+            watching.none_left("decrypting with a variant under a wrong tag")?;
+
+            Ok(())
+        }
+    };
+}
+
+test_what_decrypting_with_a_variant_leaves!(
+    test_what_decrypting_with_a_xchacha_variant_wrote_is_found_while_the_buffer_holds_it,
+    test_decrypting_with_a_xchacha_variant_leaves_nothing,
+    test_decrypting_with_a_xchacha_variant_under_a_wrong_tag_leaves_nothing,
+    XChaCha20Poly1305::new(),
+    CHACHA_KEY,
+    CHACHA_NONCE,
+    CHACHA_PLAINTEXT,
+    CHACHA_CIPHERTEXT,
+    CHACHA_TAG,
+);
+
+test_what_decrypting_with_a_variant_leaves!(
+    #[cfg(aes_asm)]
+    test_what_decrypting_with_an_aegis128l_variant_wrote_is_found_while_the_buffer_holds_it,
+    test_decrypting_with_an_aegis128l_variant_leaves_nothing,
+    test_decrypting_with_an_aegis128l_variant_under_a_wrong_tag_leaves_nothing,
+    Aegis128L::new(),
+    AEGIS_KEY,
+    AEGIS_NONCE,
+    AEGIS_PLAINTEXT,
+    AEGIS_CIPHERTEXT,
+    AEGIS_TAG,
+);
+
+// ============================================================================
 // AeadAlgorithms::serialize
 // ============================================================================
 
@@ -365,6 +1009,36 @@ fn test_serializing_algorithms_leaves_nothing() {
 #[test]
 #[ignore = "Reads no secret: a list of algorithms is public."]
 fn test_deserializing_algorithms_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// AeadKind::algorithm
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: it names the cipher."]
+fn test_naming_a_kind_s_algorithm_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// Aead::default
+// ============================================================================
+
+#[test]
+#[ignore = "Holds no secret: it picks a cipher and keeps a nonce counter."]
+fn test_the_default_cipher_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// Aead::from
+// ============================================================================
+
+#[test]
+#[ignore = "Holds no secret: it wraps a cipher and its nonce counter."]
+fn test_an_aead_from_a_variant_leaves_nothing() {
     // Intentionally empty.
 }
 

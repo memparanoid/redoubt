@@ -3,6 +3,7 @@
 // See LICENSE in the repository root for full license text.
 
 mod algorithms;
+mod variant;
 
 use alloc::boxed::Box;
 use alloc::vec::Vec;
@@ -16,14 +17,15 @@ use redoubt_rand::{
     EntropyError, NonceSessionGenerator, NonceSessionGeneratorBehaviour, SystemEntropySource,
 };
 
-#[cfg(aes_asm)]
 use redoubt_aead_aegis128l::Aegis128L;
 use redoubt_aead_aegis256::Aegis256;
 
-use crate::aead::{Aead, Session};
+use crate::aead::{Aead, AeadKind, AeadVariant};
 use crate::enums::{AeadAlgorithm, AeadBehaviour};
 use crate::errors::AeadError;
 use crate::feature_detector::{FeatureDetector, FeatureDetectorBehaviour};
+use crate::sealed::FixedWidth;
+use crate::traits::AeadMember;
 
 /// Past the widest either cipher takes, so a sweep reaches both sides of every
 /// boundary rather than sampling around them.
@@ -151,6 +153,33 @@ fn test_a_cipher_can_be_held_by_several_threads() {
 }
 
 // === === === === === === === === === ===
+// AeadKind::algorithm
+// === === === === === === === === === ===
+
+#[test]
+fn test_kind_algorithm_names_xchachapoly1305() {
+    let kind = AeadKind::XChachaPoly1305(AeadVariant::new(XChaCha20Poly1305::new()));
+
+    assert_eq!(kind.algorithm(), AeadAlgorithm::XChachaPoly1305);
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_kind_algorithm_names_aegis128l() {
+    let kind = AeadKind::Aegis128L(AeadVariant::new(Aegis128L::new()));
+
+    assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis128L);
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_kind_algorithm_names_aegis256() {
+    let kind = AeadKind::Aegis256(AeadVariant::new(Aegis256::new()));
+
+    assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis256);
+}
+
+// === === === === === === === === === ===
 // default
 // === === === === === === === === === ===
 
@@ -159,6 +188,56 @@ fn test_a_cipher_can_be_held_by_several_threads() {
 #[cfg(aes_asm)]
 fn test_default_takes_what_this_machine_allows() {
     assert_eq!(Aead::default().algorithm(), AeadAlgorithm::Aegis128L);
+}
+
+// === === === === === === === === === ===
+// from
+// === === === === === === === === === ===
+
+fn from_opens_what_the_variant_sealed<A: AeadMember>(
+    sealing: A,
+    opening: A,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let key = filled(size_of::<A::Key>());
+    let mut data = filled(96);
+    let mut tag = alloc::vec![0_u8; size_of::<A::Tag>()];
+    let mut variant = AeadVariant::new(sealing);
+
+    let nonce = variant.encrypt(
+        A::Key::from_slice(&key).ok_or("the key is not the member's width")?,
+        b"aad",
+        &mut data,
+        A::Tag::from_mut_slice(&mut tag).ok_or("the tag is not the member's width")?,
+    )?;
+
+    let aead = Aead::from(AeadVariant::new(opening));
+
+    aead.decrypt(&key, nonce.as_ref(), b"aad", &mut data, &tag)?;
+
+    assert_eq!(aead.algorithm(), A::ALGORITHM);
+    assert_eq!(data, filled(96));
+
+    Ok(())
+}
+
+#[test]
+fn test_from_opens_what_the_variant_sealed_for_xchachapoly1305()
+-> Result<(), Box<dyn std::error::Error>> {
+    from_opens_what_the_variant_sealed(XChaCha20Poly1305::new(), XChaCha20Poly1305::new())
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_from_opens_what_the_variant_sealed_for_aegis128l() -> Result<(), Box<dyn std::error::Error>>
+{
+    from_opens_what_the_variant_sealed(Aegis128L::new(), Aegis128L::new())
+}
+
+#[test]
+#[cfg(aes_asm)]
+fn test_from_opens_what_the_variant_sealed_for_aegis256() -> Result<(), Box<dyn std::error::Error>>
+{
+    from_opens_what_the_variant_sealed(Aegis256::new(), Aegis256::new())
 }
 
 // === === === === === === === === === ===
@@ -332,9 +411,10 @@ fn test_generate_nonce_answers_the_next_counter_each_time() -> Result<(), Box<dy
 
 #[test]
 fn test_generate_nonce_with_propagates_chacha_entropy_error() {
-    let mut session = Session::XChachaPoly1305(refusing());
+    let mut kind =
+        AeadKind::XChachaPoly1305(AeadVariant::new_with(XChaCha20Poly1305::new(), refusing()));
 
-    let result = Aead::generate_nonce_with(&mut session);
+    let result = Aead::generate_nonce_with(&mut kind);
 
     assert!(
         matches!(result, Err(AeadError::NonceEntropy(EntropyError::Injected))),
@@ -344,9 +424,9 @@ fn test_generate_nonce_with_propagates_chacha_entropy_error() {
 
 #[test]
 fn test_generate_nonce_with_propagates_aegis_entropy_error() {
-    let mut session = Session::Aegis128L(refusing());
+    let mut kind = AeadKind::Aegis128L(AeadVariant::new_with(Aegis128L::new(), refusing()));
 
-    let result = Aead::generate_nonce_with(&mut session);
+    let result = Aead::generate_nonce_with(&mut kind);
 
     assert!(
         matches!(result, Err(AeadError::NonceEntropy(EntropyError::Injected))),
@@ -357,9 +437,9 @@ fn test_generate_nonce_with_propagates_aegis_entropy_error() {
 #[test]
 fn test_generate_nonce_with_answers_a_nonce_of_the_chacha_width()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut session = Session::XChachaPoly1305(NonceSessionGenerator::new(SystemEntropySource {}));
+    let mut kind = AeadKind::XChachaPoly1305(AeadVariant::new(XChaCha20Poly1305::new()));
 
-    let nonce = Aead::generate_nonce_with(&mut session)?;
+    let nonce = Aead::generate_nonce_with(&mut kind)?;
 
     assert_eq!(nonce.len(), chacha::XNONCE_SIZE);
 
@@ -369,9 +449,9 @@ fn test_generate_nonce_with_answers_a_nonce_of_the_chacha_width()
 #[test]
 fn test_generate_nonce_with_answers_a_nonce_of_the_aegis_width()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut session = Session::Aegis128L(NonceSessionGenerator::new(SystemEntropySource {}));
+    let mut kind = AeadKind::Aegis128L(AeadVariant::new(Aegis128L::new()));
 
-    let nonce = Aead::generate_nonce_with(&mut session)?;
+    let nonce = Aead::generate_nonce_with(&mut kind)?;
 
     assert_eq!(nonce.len(), aegis128l::NONCE_SIZE);
 

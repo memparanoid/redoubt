@@ -36,15 +36,26 @@ mod aead;
 mod enums;
 mod errors;
 mod feature_detector;
+mod impls;
+mod sealed;
+mod traits;
 mod utils;
 
 /// What [`AeadError::Core`] carries, which a caller matching on it has to be
 /// able to name.
 pub use redoubt_aead_core::AeadCoreError;
 
-pub use aead::{Aead, AeadAlgorithms, AeadVariants};
+// An exception to no reexports: `AeadVariant<A>` cannot be named without its
+// member, and a caller that names it would otherwise depend on the typed crate
+// as well as on this one.
+pub use redoubt_aead_aegis128l::Aegis128L;
+pub use redoubt_aead_aegis256::Aegis256;
+pub use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
+
+pub use aead::{Aead, AeadAlgorithms, AeadVariant, AeadVariants};
 pub use enums::AeadAlgorithm;
 pub use errors::AeadError;
+pub use traits::AeadMember;
 
 #[cfg(any(test, feature = "test-utils"))]
 pub use enums::AeadBehaviour;

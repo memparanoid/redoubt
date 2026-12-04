@@ -8,4 +8,5 @@ mod forensics;
 mod aead;
 mod enums;
 mod errors;
+mod impls;
 mod utils;
