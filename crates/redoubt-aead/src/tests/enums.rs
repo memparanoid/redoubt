@@ -5,8 +5,8 @@
 use rstest::rstest;
 
 use redoubt_codec::{
-    BytesRequired, Decode, DecodeError, DecodeSlice, Encode, EncodeError, EncodeSlice, PreAlloc,
-    RedoubtCodecBuffer,
+    BytesRequired, Decode, DecodeBufferError, DecodeError, DecodeSlice, Encode, EncodeError,
+    EncodeSlice, PreAlloc, RedoubtCodecBuffer, RedoubtCodecBufferError,
 };
 
 use redoubt_aead_aegis128l::Aegis128L;
@@ -164,7 +164,9 @@ fn test_encode_into_propagates_a_buffer_with_no_room() {
         assert!(
             matches!(
                 algorithm.encode_into(&mut buffer),
-                Err(EncodeError::RedoubtCodecBufferError(_))
+                Err(EncodeError::RedoubtCodecBufferError(
+                    RedoubtCodecBufferError::CapacityExceeded
+                ))
             ),
             "{algorithm:?}"
         );
@@ -180,7 +182,9 @@ fn test_encode_into_empties_a_buffer_it_could_not_write_to() {
 
     assert!(matches!(
         result,
-        Err(EncodeError::RedoubtCodecBufferError(_))
+        Err(EncodeError::RedoubtCodecBufferError(
+            RedoubtCodecBufferError::CapacityExceeded
+        ))
     ));
 
     // Assert zeroization!
@@ -220,7 +224,9 @@ fn test_decode_from_propagates_a_buffer_with_nothing_in_it() {
 
     assert!(matches!(
         algorithm.decode_from(&mut cursor),
-        Err(DecodeError::DecodeBufferError(_))
+        Err(DecodeError::DecodeBufferError(
+            DecodeBufferError::OutOfBounds
+        ))
     ));
 }
 
@@ -382,7 +388,9 @@ fn test_encode_slice_into_propagates_a_buffer_that_runs_out_partway() {
 
     assert!(matches!(
         AeadAlgorithm::encode_slice_into(&mut slice, &mut buffer),
-        Err(EncodeError::RedoubtCodecBufferError(_))
+        Err(EncodeError::RedoubtCodecBufferError(
+            RedoubtCodecBufferError::CapacityExceeded
+        ))
     ));
 }
 
@@ -426,7 +434,9 @@ fn test_decode_slice_from_propagates_a_message_that_runs_out_partway() {
 
     assert!(matches!(
         AeadAlgorithm::decode_slice_from(&mut slice, &mut cursor),
-        Err(DecodeError::DecodeBufferError(_))
+        Err(DecodeError::DecodeBufferError(
+            DecodeBufferError::OutOfBounds
+        ))
     ));
 }
 
