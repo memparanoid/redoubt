@@ -30,7 +30,9 @@ pub mod structs;
 pub mod support;
 
 pub use codec_buffer::RedoubtCodecBuffer;
-pub use error::{DecodeError, EncodeError, OverflowError};
+pub use error::{
+    DecodeBufferError, DecodeError, EncodeError, OverflowError, RedoubtCodecBufferError,
+};
 pub use traits::{
     BytesRequired, Decode, DecodeBuffer, DecodeSlice, DecodeZeroize, Encode, EncodeSlice,
     EncodeZeroize, PreAlloc,
