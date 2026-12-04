@@ -1183,7 +1183,11 @@ macro_rules! test_what_encrypting_leaves {
                 });
 
                 assert!(
-                    matches!(refused, Err(AeadError::NonceWidth { .. })),
+                    matches!(
+                        refused,
+                        Err(AeadError::NonceWidth { algorithm, expected, given })
+                            if algorithm == $algorithm && expected == $nonce.len() && given == $nonce.len() - 1
+                    ),
                     "a nonce of the wrong width was not refused: {refused:?}"
                 );
 
@@ -1313,10 +1317,7 @@ macro_rules! test_what_decrypting_leaves {
             forensics!({
                 let refused = capture(|| aead.decrypt(&key, &$nonce, AAD, &mut data, &WRONG));
 
-                assert!(
-                    matches!(refused, Err(AeadError::Core(_))),
-                    "a wrong tag was not refused: {refused:?}"
-                );
+                assert_eq!(refused, Err(AeadError::Core(AeadCoreError::AuthenticationFailed)));
 
                 // CORRECTNESS: after the capture. A call made before it writes
                 // over the stack and the registers the operation left, and
@@ -1351,7 +1352,11 @@ macro_rules! test_what_decrypting_leaves {
                 });
 
                 assert!(
-                    matches!(refused, Err(AeadError::NonceWidth { .. })),
+                    matches!(
+                        refused,
+                        Err(AeadError::NonceWidth { algorithm, expected, given })
+                            if algorithm == $algorithm && expected == $nonce.len() && given == $nonce.len() - 1
+                    ),
                     "a nonce of the wrong width was not refused: {refused:?}"
                 );
 
