@@ -12,25 +12,20 @@ use crate::enums::AeadAlgorithm;
 use crate::errors::AeadError;
 use crate::utils::{widths, widths_mut};
 
+use crate::tests::support::{key_width, nonce_width, tag_width, unexpected_refusals};
+
+const CHACHA: AeadAlgorithm = AeadAlgorithm::XChachaPoly1305;
 const CHACHA_KEY: usize = chacha::KEY_SIZE;
 const CHACHA_NONCE: usize = chacha::XNONCE_SIZE;
 const CHACHA_TAG: usize = poly1305::TAG_SIZE;
 
+const AEGIS: AeadAlgorithm = AeadAlgorithm::Aegis128L;
 const AEGIS_KEY: usize = aegis128l::KEY_SIZE;
 const AEGIS_NONCE: usize = aegis128l::NONCE_SIZE;
 const AEGIS_TAG: usize = aegis128l::TAG_SIZE;
 
-/// Past the widest either cipher takes, so a sweep reaches both sides of every
-/// boundary rather than sampling around them.
-const WIDEST: usize = 48;
-
 fn filled(width: usize) -> Vec<u8> {
     (0..width).map(|at| (at as u8) ^ 0x5a).collect()
-}
-
-/// Every width up to `WIDEST` except the one that fits.
-fn every_width_but(right: usize) -> impl Iterator<Item = usize> {
-    (0..=WIDEST).filter(move |given| *given != right)
 }
 
 /// The error a set of widths draws, with the buffers owned here so that what
@@ -59,76 +54,41 @@ fn aegis_case_mut(key: usize, nonce: usize, tag: usize) -> Option<AeadError> {
     widths_mut::<Aegis128L>(&key, &nonce, &mut tag).err()
 }
 
-/// The three fields, so that a width reported against the wrong cipher, or with
-/// the wrong number in either place, is a failure rather than a pass.
-macro_rules! assert_width {
-    ($result:expr, $variant:ident, $algorithm:expr, $expected:expr, $given:expr, $said:literal) => {
-        assert!(
-            matches!(
-                $result,
-                Some(AeadError::$variant {
-                    algorithm,
-                    expected,
-                    given,
-                }) if algorithm == $algorithm && expected == $expected && given == $given
-            ),
-            concat!($said, " of {} bytes against {} expected"),
-            $given,
-            $expected
-        )
-    };
-}
-
 // === === === === === === === === === ===
 // widths
 // === === === === === === === === === ===
 
 #[test]
 fn test_widths_of_chacha_reports_every_key_width_that_is_not_its_own() {
-    for given in every_width_but(CHACHA_KEY) {
-        let result = chacha_case(given, CHACHA_NONCE, CHACHA_TAG);
+    let unexpected = unexpected_refusals(
+        CHACHA_KEY,
+        &|given| chacha_case(given, CHACHA_NONCE, CHACHA_TAG),
+        &key_width(CHACHA, CHACHA_KEY),
+    );
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_KEY,
-            given,
-            "a key"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_of_chacha_reports_every_nonce_width_that_is_not_its_own() {
-    for given in every_width_but(CHACHA_NONCE) {
-        let result = chacha_case(CHACHA_KEY, given, CHACHA_TAG);
+    let unexpected = unexpected_refusals(
+        CHACHA_NONCE,
+        &|given| chacha_case(CHACHA_KEY, given, CHACHA_TAG),
+        &nonce_width(CHACHA, CHACHA_NONCE),
+    );
 
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_NONCE,
-            given,
-            "a nonce"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_of_chacha_reports_every_tag_width_that_is_not_its_own() {
-    for given in every_width_but(CHACHA_TAG) {
-        let result = chacha_case(CHACHA_KEY, CHACHA_NONCE, given);
+    let unexpected = unexpected_refusals(
+        CHACHA_TAG,
+        &|given| chacha_case(CHACHA_KEY, CHACHA_NONCE, given),
+        &tag_width(CHACHA, CHACHA_TAG),
+    );
 
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_TAG,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 /// The key is measured first, whatever else is also wrong.
@@ -138,35 +98,25 @@ fn test_widths_of_chacha_reports_every_tag_width_that_is_not_its_own() {
 /// thing over.
 #[test]
 fn test_widths_of_chacha_reports_the_key_before_the_others() {
-    for given in every_width_but(CHACHA_KEY) {
-        let result = chacha_case(given, 0, 0);
+    let unexpected = unexpected_refusals(
+        CHACHA_KEY,
+        &|given| chacha_case(given, 0, 0),
+        &key_width(CHACHA, CHACHA_KEY),
+    );
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_KEY,
-            given,
-            "a key"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 /// The nonce is measured before the tag, once the key fits.
 #[test]
 fn test_widths_of_chacha_reports_the_nonce_before_the_tag() {
-    for given in every_width_but(CHACHA_NONCE) {
-        let result = chacha_case(CHACHA_KEY, given, 0);
+    let unexpected = unexpected_refusals(
+        CHACHA_NONCE,
+        &|given| chacha_case(CHACHA_KEY, given, 0),
+        &nonce_width(CHACHA, CHACHA_NONCE),
+    );
 
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_NONCE,
-            given,
-            "a nonce"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 /// What comes back points at the caller's own bytes.
@@ -214,82 +164,57 @@ fn test_widths_of_chacha_answers_with_the_bytes_it_was_handed() {
 
 #[test]
 fn test_widths_of_aegis128l_reports_every_key_width_that_is_not_its_own() {
-    for given in every_width_but(AEGIS_KEY) {
-        let result = aegis_case(given, AEGIS_NONCE, AEGIS_TAG);
+    let unexpected = unexpected_refusals(
+        AEGIS_KEY,
+        &|given| aegis_case(given, AEGIS_NONCE, AEGIS_TAG),
+        &key_width(AEGIS, AEGIS_KEY),
+    );
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_KEY,
-            given,
-            "a key"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_of_aegis128l_reports_every_nonce_width_that_is_not_its_own() {
-    for given in every_width_but(AEGIS_NONCE) {
-        let result = aegis_case(AEGIS_KEY, given, AEGIS_TAG);
+    let unexpected = unexpected_refusals(
+        AEGIS_NONCE,
+        &|given| aegis_case(AEGIS_KEY, given, AEGIS_TAG),
+        &nonce_width(AEGIS, AEGIS_NONCE),
+    );
 
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_NONCE,
-            given,
-            "a nonce"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_of_aegis128l_reports_every_tag_width_that_is_not_its_own() {
-    for given in every_width_but(AEGIS_TAG) {
-        let result = aegis_case(AEGIS_KEY, AEGIS_NONCE, given);
+    let unexpected = unexpected_refusals(
+        AEGIS_TAG,
+        &|given| aegis_case(AEGIS_KEY, AEGIS_NONCE, given),
+        &tag_width(AEGIS, AEGIS_TAG),
+    );
 
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_TAG,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_of_aegis128l_reports_the_key_before_the_others() {
-    for given in every_width_but(AEGIS_KEY) {
-        let result = aegis_case(given, 0, 0);
+    let unexpected = unexpected_refusals(
+        AEGIS_KEY,
+        &|given| aegis_case(given, 0, 0),
+        &key_width(AEGIS, AEGIS_KEY),
+    );
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_KEY,
-            given,
-            "a key"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_of_aegis128l_reports_the_nonce_before_the_tag() {
-    for given in every_width_but(AEGIS_NONCE) {
-        let result = aegis_case(AEGIS_KEY, given, 0);
+    let unexpected = unexpected_refusals(
+        AEGIS_NONCE,
+        &|given| aegis_case(AEGIS_KEY, given, 0),
+        &nonce_width(AEGIS, AEGIS_NONCE),
+    );
 
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_NONCE,
-            given,
-            "a nonce"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
@@ -335,50 +260,35 @@ fn test_widths_of_aegis128l_answers_with_the_bytes_it_was_handed() {
 
 #[test]
 fn test_widths_mut_of_chacha_reports_every_key_width_that_is_not_its_own() {
-    for given in every_width_but(CHACHA_KEY) {
-        let result = chacha_case_mut(given, CHACHA_NONCE, CHACHA_TAG);
+    let unexpected = unexpected_refusals(
+        CHACHA_KEY,
+        &|given| chacha_case_mut(given, CHACHA_NONCE, CHACHA_TAG),
+        &key_width(CHACHA, CHACHA_KEY),
+    );
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_KEY,
-            given,
-            "a key"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_mut_of_chacha_reports_every_nonce_width_that_is_not_its_own() {
-    for given in every_width_but(CHACHA_NONCE) {
-        let result = chacha_case_mut(CHACHA_KEY, given, CHACHA_TAG);
+    let unexpected = unexpected_refusals(
+        CHACHA_NONCE,
+        &|given| chacha_case_mut(CHACHA_KEY, given, CHACHA_TAG),
+        &nonce_width(CHACHA, CHACHA_NONCE),
+    );
 
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_NONCE,
-            given,
-            "a nonce"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_mut_of_chacha_reports_every_tag_width_that_is_not_its_own() {
-    for given in every_width_but(CHACHA_TAG) {
-        let result = chacha_case_mut(CHACHA_KEY, CHACHA_NONCE, given);
+    let unexpected = unexpected_refusals(
+        CHACHA_TAG,
+        &|given| chacha_case_mut(CHACHA_KEY, CHACHA_NONCE, given),
+        &tag_width(CHACHA, CHACHA_TAG),
+    );
 
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::XChachaPoly1305,
-            CHACHA_TAG,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
@@ -420,55 +330,40 @@ fn test_widths_mut_of_chacha_writes_through_to_the_caller() {
         tag_array.fill(0xc3);
     }
 
-    assert!(tag.iter().all(|byte| *byte == 0xc3));
+    assert_eq!(tag, Vec::from([0xc3; CHACHA_TAG]));
 }
 
 #[test]
 fn test_widths_mut_of_aegis128l_reports_every_key_width_that_is_not_its_own() {
-    for given in every_width_but(AEGIS_KEY) {
-        let result = aegis_case_mut(given, AEGIS_NONCE, AEGIS_TAG);
+    let unexpected = unexpected_refusals(
+        AEGIS_KEY,
+        &|given| aegis_case_mut(given, AEGIS_NONCE, AEGIS_TAG),
+        &key_width(AEGIS, AEGIS_KEY),
+    );
 
-        assert_width!(
-            result,
-            KeyWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_KEY,
-            given,
-            "a key"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_mut_of_aegis128l_reports_every_nonce_width_that_is_not_its_own() {
-    for given in every_width_but(AEGIS_NONCE) {
-        let result = aegis_case_mut(AEGIS_KEY, given, AEGIS_TAG);
+    let unexpected = unexpected_refusals(
+        AEGIS_NONCE,
+        &|given| aegis_case_mut(AEGIS_KEY, given, AEGIS_TAG),
+        &nonce_width(AEGIS, AEGIS_NONCE),
+    );
 
-        assert_width!(
-            result,
-            NonceWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_NONCE,
-            given,
-            "a nonce"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
 fn test_widths_mut_of_aegis128l_reports_every_tag_width_that_is_not_its_own() {
-    for given in every_width_but(AEGIS_TAG) {
-        let result = aegis_case_mut(AEGIS_KEY, AEGIS_NONCE, given);
+    let unexpected = unexpected_refusals(
+        AEGIS_TAG,
+        &|given| aegis_case_mut(AEGIS_KEY, AEGIS_NONCE, given),
+        &tag_width(AEGIS, AEGIS_TAG),
+    );
 
-        assert_width!(
-            result,
-            TagWidth,
-            AeadAlgorithm::Aegis128L,
-            AEGIS_TAG,
-            given,
-            "a tag"
-        );
-    }
+    assert_eq!(unexpected, Vec::new());
 }
 
 #[test]
@@ -505,7 +400,7 @@ fn test_widths_mut_of_aegis128l_writes_through_to_the_caller() {
         tag_array.fill(0xc3);
     }
 
-    assert!(tag.iter().all(|byte| *byte == 0xc3));
+    assert_eq!(tag, Vec::from([0xc3; AEGIS_TAG]));
 }
 
 // === === === === === === === === === ===
@@ -521,22 +416,8 @@ fn test_neither_cipher_takes_the_other_key() {
     let chacha = chacha_case(AEGIS_KEY, CHACHA_NONCE, CHACHA_TAG);
     let aegis = aegis_case(CHACHA_KEY, AEGIS_NONCE, AEGIS_TAG);
 
-    assert_width!(
-        chacha,
-        KeyWidth,
-        AeadAlgorithm::XChachaPoly1305,
-        CHACHA_KEY,
-        AEGIS_KEY,
-        "a key"
-    );
-    assert_width!(
-        aegis,
-        KeyWidth,
-        AeadAlgorithm::Aegis128L,
-        AEGIS_KEY,
-        CHACHA_KEY,
-        "a key"
-    );
+    assert_eq!(chacha, Some(key_width(CHACHA, CHACHA_KEY)(AEGIS_KEY)));
+    assert_eq!(aegis, Some(key_width(AEGIS, AEGIS_KEY)(CHACHA_KEY)));
 }
 
 #[test]
@@ -544,22 +425,8 @@ fn test_neither_cipher_takes_the_other_nonce() {
     let chacha = chacha_case(CHACHA_KEY, AEGIS_NONCE, CHACHA_TAG);
     let aegis = aegis_case(AEGIS_KEY, CHACHA_NONCE, AEGIS_TAG);
 
-    assert_width!(
-        chacha,
-        NonceWidth,
-        AeadAlgorithm::XChachaPoly1305,
-        CHACHA_NONCE,
-        AEGIS_NONCE,
-        "a nonce"
-    );
-    assert_width!(
-        aegis,
-        NonceWidth,
-        AeadAlgorithm::Aegis128L,
-        AEGIS_NONCE,
-        CHACHA_NONCE,
-        "a nonce"
-    );
+    assert_eq!(chacha, Some(nonce_width(CHACHA, CHACHA_NONCE)(AEGIS_NONCE)));
+    assert_eq!(aegis, Some(nonce_width(AEGIS, AEGIS_NONCE)(CHACHA_NONCE)));
 }
 
 /// The tag is the one width they agree on, so a tag is never the thing that
