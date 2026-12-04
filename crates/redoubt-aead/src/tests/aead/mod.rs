@@ -10,15 +10,19 @@ use alloc::vec::Vec;
 
 use proptest::prelude::*;
 
-use redoubt_aead_core::consts::{aegis128l, aegis256, chacha, poly1305};
+use redoubt_aead_core::consts::{chacha, poly1305};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_rand::{
     EntropyError, NonceSessionGenerator, NonceSessionGeneratorBehaviour, SystemEntropySource,
 };
 
+#[cfg(aes_asm)]
 use redoubt_aead_aegis128l::Aegis128L;
+#[cfg(aes_asm)]
 use redoubt_aead_aegis256::Aegis256;
+#[cfg(aes_asm)]
+use redoubt_aead_core::consts::{aegis128l, aegis256};
 
 use crate::aead::{Aead, AeadKind, AeadVariant};
 use crate::enums::{AeadAlgorithm, AeadBehaviour};
