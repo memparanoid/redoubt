@@ -45,9 +45,9 @@ fn test_widths_of_chacha_finds_the_key_while_the_caller_holds_it() -> Result<(),
     giving(&mut key, &CHACHA_KEY);
 
     forensics!({
-        let converted = capture(|| widths::<XChaCha20Poly1305>(&key, &nonce, &tag));
+        let widths_result = capture(|| widths::<XChaCha20Poly1305>(&key, &nonce, &tag));
 
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
     });
 
     is_found(&watch.snapshot()?, "the key, in the caller's array");
@@ -66,9 +66,9 @@ fn test_widths_of_aegis128l_finds_the_key_while_the_caller_holds_it() -> Result<
     giving(&mut key, &AEGIS_KEY);
 
     forensics!({
-        let converted = capture(|| widths::<Aegis128L>(&key, &nonce, &tag));
+        let widths_result = capture(|| widths::<Aegis128L>(&key, &nonce, &tag));
 
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
     });
 
     is_found(&watch.snapshot()?, "the key, in the caller's array");
@@ -87,12 +87,12 @@ fn test_widths_of_chacha_leaves_no_key_behind() -> Result<(), AnyError> {
     giving(&mut key, &CHACHA_KEY);
 
     forensics!({
-        let converted = capture(|| widths::<XChaCha20Poly1305>(&key, &nonce, &tag));
+        let widths_result = capture(|| widths::<XChaCha20Poly1305>(&key, &nonce, &tag));
 
         // CORRECTNESS: after the capture. A call made before it writes over the
         // stack and the registers the operation left, and then the absence
         // below is about that call and not about the operation.
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
         key.fast_zeroize();
     });
 
@@ -112,12 +112,12 @@ fn test_widths_of_aegis128l_leaves_no_key_behind() -> Result<(), AnyError> {
     giving(&mut key, &AEGIS_KEY);
 
     forensics!({
-        let converted = capture(|| widths::<Aegis128L>(&key, &nonce, &tag));
+        let widths_result = capture(|| widths::<Aegis128L>(&key, &nonce, &tag));
 
         // CORRECTNESS: after the capture. A call made before it writes over the
         // stack and the registers the operation left, and then the absence
         // below is about that call and not about the operation.
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
         key.fast_zeroize();
     });
 
@@ -141,9 +141,9 @@ fn test_widths_mut_of_chacha_finds_the_key_while_the_caller_holds_it() -> Result
     giving(&mut key, &CHACHA_KEY);
 
     forensics!({
-        let converted = capture(|| widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag));
+        let widths_result = capture(|| widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag));
 
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
     });
 
     is_found(&watch.snapshot()?, "the key, in the caller's array");
@@ -162,9 +162,9 @@ fn test_widths_mut_of_aegis128l_finds_the_key_while_the_caller_holds_it() -> Res
     giving(&mut key, &AEGIS_KEY);
 
     forensics!({
-        let converted = capture(|| widths_mut::<Aegis128L>(&key, &nonce, &mut tag));
+        let widths_result = capture(|| widths_mut::<Aegis128L>(&key, &nonce, &mut tag));
 
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
     });
 
     is_found(&watch.snapshot()?, "the key, in the caller's array");
@@ -183,12 +183,12 @@ fn test_widths_mut_of_chacha_leaves_no_key_behind() -> Result<(), AnyError> {
     giving(&mut key, &CHACHA_KEY);
 
     forensics!({
-        let converted = capture(|| widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag));
+        let widths_result = capture(|| widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag));
 
         // CORRECTNESS: after the capture. A call made before it writes over the
         // stack and the registers the operation left, and then the absence
         // below is about that call and not about the operation.
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
         key.fast_zeroize();
     });
 
@@ -208,12 +208,12 @@ fn test_widths_mut_of_aegis128l_leaves_no_key_behind() -> Result<(), AnyError> {
     giving(&mut key, &AEGIS_KEY);
 
     forensics!({
-        let converted = capture(|| widths_mut::<Aegis128L>(&key, &nonce, &mut tag));
+        let widths_result = capture(|| widths_mut::<Aegis128L>(&key, &nonce, &mut tag));
 
         // CORRECTNESS: after the capture. A call made before it writes over the
         // stack and the registers the operation left, and then the absence
         // below is about that call and not about the operation.
-        converted.expect("Infallible: the widths are the cipher's own");
+        widths_result.expect("Infallible: the widths are the cipher's own");
         key.fast_zeroize();
     });
 

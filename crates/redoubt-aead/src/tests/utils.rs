@@ -181,16 +181,19 @@ fn test_widths_of_chacha_borrows_rather_than_copies() {
     let nonce = filled(CHACHA_NONCE);
     let tag = filled(CHACHA_TAG);
 
-    let (taken, with, sealed) = widths::<XChaCha20Poly1305>(&key, &nonce, &tag)
+    let (key_array, nonce_array, tag_array) = widths::<XChaCha20Poly1305>(&key, &nonce, &tag)
         .expect("Infallible: the widths are the cipher's own");
 
-    assert!(core::ptr::eq(taken.as_ptr(), key.as_ptr()), "the key moved");
     assert!(
-        core::ptr::eq(with.as_ptr(), nonce.as_ptr()),
+        core::ptr::eq(key_array.as_ptr(), key.as_ptr()),
+        "the key moved"
+    );
+    assert!(
+        core::ptr::eq(nonce_array.as_ptr(), nonce.as_ptr()),
         "the nonce moved"
     );
     assert!(
-        core::ptr::eq(sealed.as_ptr(), tag.as_ptr()),
+        core::ptr::eq(tag_array.as_ptr(), tag.as_ptr()),
         "the tag moved"
     );
 }
@@ -201,12 +204,12 @@ fn test_widths_of_chacha_answers_with_the_bytes_it_was_handed() {
     let nonce = filled(CHACHA_NONCE);
     let tag = filled(CHACHA_TAG);
 
-    let (taken, with, sealed) = widths::<XChaCha20Poly1305>(&key, &nonce, &tag)
+    let (key_array, nonce_array, tag_array) = widths::<XChaCha20Poly1305>(&key, &nonce, &tag)
         .expect("Infallible: the widths are the cipher's own");
 
-    assert_eq!(taken.as_slice(), key.as_slice());
-    assert_eq!(with.as_slice(), nonce.as_slice());
-    assert_eq!(sealed.as_slice(), tag.as_slice());
+    assert_eq!(key_array.as_slice(), key.as_slice());
+    assert_eq!(nonce_array.as_slice(), nonce.as_slice());
+    assert_eq!(tag_array.as_slice(), tag.as_slice());
 }
 
 #[test]
@@ -295,16 +298,19 @@ fn test_widths_of_aegis128l_borrows_rather_than_copies() {
     let nonce = filled(AEGIS_NONCE);
     let tag = filled(AEGIS_TAG);
 
-    let (taken, with, sealed) = widths::<Aegis128L>(&key, &nonce, &tag)
+    let (key_array, nonce_array, tag_array) = widths::<Aegis128L>(&key, &nonce, &tag)
         .expect("Infallible: the widths are the cipher's own");
 
-    assert!(core::ptr::eq(taken.as_ptr(), key.as_ptr()), "the key moved");
     assert!(
-        core::ptr::eq(with.as_ptr(), nonce.as_ptr()),
+        core::ptr::eq(key_array.as_ptr(), key.as_ptr()),
+        "the key moved"
+    );
+    assert!(
+        core::ptr::eq(nonce_array.as_ptr(), nonce.as_ptr()),
         "the nonce moved"
     );
     assert!(
-        core::ptr::eq(sealed.as_ptr(), tag.as_ptr()),
+        core::ptr::eq(tag_array.as_ptr(), tag.as_ptr()),
         "the tag moved"
     );
 }
@@ -315,12 +321,12 @@ fn test_widths_of_aegis128l_answers_with_the_bytes_it_was_handed() {
     let nonce = filled(AEGIS_NONCE);
     let tag = filled(AEGIS_TAG);
 
-    let (taken, with, sealed) = widths::<Aegis128L>(&key, &nonce, &tag)
+    let (key_array, nonce_array, tag_array) = widths::<Aegis128L>(&key, &nonce, &tag)
         .expect("Infallible: the widths are the cipher's own");
 
-    assert_eq!(taken.as_slice(), key.as_slice());
-    assert_eq!(with.as_slice(), nonce.as_slice());
-    assert_eq!(sealed.as_slice(), tag.as_slice());
+    assert_eq!(key_array.as_slice(), key.as_slice());
+    assert_eq!(nonce_array.as_slice(), nonce.as_slice());
+    assert_eq!(tag_array.as_slice(), tag.as_slice());
 }
 
 // === === === === === === === === === ===
@@ -382,15 +388,19 @@ fn test_widths_mut_of_chacha_borrows_rather_than_copies() {
     let mut tag = filled(CHACHA_TAG);
     let at = tag.as_ptr();
 
-    let (taken, with, sealed) = widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag)
-        .expect("Infallible: the widths are the cipher's own");
+    let (key_array, nonce_array, tag_array) =
+        widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag)
+            .expect("Infallible: the widths are the cipher's own");
 
-    assert!(core::ptr::eq(taken.as_ptr(), key.as_ptr()), "the key moved");
     assert!(
-        core::ptr::eq(with.as_ptr(), nonce.as_ptr()),
+        core::ptr::eq(key_array.as_ptr(), key.as_ptr()),
+        "the key moved"
+    );
+    assert!(
+        core::ptr::eq(nonce_array.as_ptr(), nonce.as_ptr()),
         "the nonce moved"
     );
-    assert!(core::ptr::eq(sealed.as_ptr(), at), "the tag moved");
+    assert!(core::ptr::eq(tag_array.as_ptr(), at), "the tag moved");
 }
 
 /// What is written through the tag reaches the caller's buffer.
@@ -404,10 +414,10 @@ fn test_widths_mut_of_chacha_writes_through_to_the_caller() {
     let mut tag = filled(CHACHA_TAG);
 
     {
-        let (_, _, sealed) = widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag)
+        let (_, _, tag_array) = widths_mut::<XChaCha20Poly1305>(&key, &nonce, &mut tag)
             .expect("Infallible: the widths are the cipher's own");
 
-        sealed.fill(0xc3);
+        tag_array.fill(0xc3);
     }
 
     assert!(tag.iter().all(|byte| *byte == 0xc3));
@@ -468,15 +478,18 @@ fn test_widths_mut_of_aegis128l_borrows_rather_than_copies() {
     let mut tag = filled(AEGIS_TAG);
     let at = tag.as_ptr();
 
-    let (taken, with, sealed) = widths_mut::<Aegis128L>(&key, &nonce, &mut tag)
+    let (key_array, nonce_array, tag_array) = widths_mut::<Aegis128L>(&key, &nonce, &mut tag)
         .expect("Infallible: the widths are the cipher's own");
 
-    assert!(core::ptr::eq(taken.as_ptr(), key.as_ptr()), "the key moved");
     assert!(
-        core::ptr::eq(with.as_ptr(), nonce.as_ptr()),
+        core::ptr::eq(key_array.as_ptr(), key.as_ptr()),
+        "the key moved"
+    );
+    assert!(
+        core::ptr::eq(nonce_array.as_ptr(), nonce.as_ptr()),
         "the nonce moved"
     );
-    assert!(core::ptr::eq(sealed.as_ptr(), at), "the tag moved");
+    assert!(core::ptr::eq(tag_array.as_ptr(), at), "the tag moved");
 }
 
 #[test]
@@ -486,10 +499,10 @@ fn test_widths_mut_of_aegis128l_writes_through_to_the_caller() {
     let mut tag = filled(AEGIS_TAG);
 
     {
-        let (_, _, sealed) = widths_mut::<Aegis128L>(&key, &nonce, &mut tag)
+        let (_, _, tag_array) = widths_mut::<Aegis128L>(&key, &nonce, &mut tag)
             .expect("Infallible: the widths are the cipher's own");
 
-        sealed.fill(0xc3);
+        tag_array.fill(0xc3);
     }
 
     assert!(tag.iter().all(|byte| *byte == 0xc3));
