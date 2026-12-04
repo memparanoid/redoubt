@@ -24,6 +24,9 @@ constant-time = ["dep:crabgrind"]
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 crabgrind = { workspace = true, optional = true }
 
+[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
+cpufeatures.workspace = true
+
 [dev-dependencies]
 redoubt-eq.workspace = true
 rstest.workspace     = true

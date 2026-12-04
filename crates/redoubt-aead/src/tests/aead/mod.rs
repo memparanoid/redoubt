@@ -139,7 +139,9 @@ fn test_kind_algorithm_names_xchachapoly1305() {
 #[test]
 #[cfg(aes_asm)]
 fn test_kind_algorithm_names_aegis128l() {
-    let kind = AeadKind::Aegis128L(AeadVariant::new(Aegis128L::new()));
+    let kind = AeadKind::Aegis128L(AeadVariant::new(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    ));
 
     assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis128L);
 }
@@ -147,7 +149,9 @@ fn test_kind_algorithm_names_aegis128l() {
 #[test]
 #[cfg(aes_asm)]
 fn test_kind_algorithm_names_aegis256() {
-    let kind = AeadKind::Aegis256(AeadVariant::new(Aegis256::new()));
+    let kind = AeadKind::Aegis256(AeadVariant::new(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    ));
 
     assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis256);
 }
@@ -203,14 +207,20 @@ fn test_from_opens_what_the_variant_sealed_for_xchachapoly1305()
 #[cfg(aes_asm)]
 fn test_from_opens_what_the_variant_sealed_for_aegis128l() -> Result<(), Box<dyn std::error::Error>>
 {
-    from_opens_what_the_variant_sealed(Aegis128L::new(), Aegis128L::new())
+    from_opens_what_the_variant_sealed(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_from_opens_what_the_variant_sealed_for_aegis256() -> Result<(), Box<dyn std::error::Error>>
 {
-    from_opens_what_the_variant_sealed(Aegis256::new(), Aegis256::new())
+    from_opens_what_the_variant_sealed(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 // === === === === === === === === === ===
@@ -387,8 +397,12 @@ fn test_generate_nonce_with_propagates_chacha_entropy_error() {
 }
 
 #[test]
+#[cfg(aes_asm)]
 fn test_generate_nonce_with_propagates_aegis_entropy_error() {
-    let mut kind = AeadKind::Aegis128L(AeadVariant::new_with(Aegis128L::new(), refusing()));
+    let mut kind = AeadKind::Aegis128L(AeadVariant::new_with(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+        refusing(),
+    ));
 
     let result = Aead::generate_nonce_with(&mut kind);
 
@@ -411,9 +425,12 @@ fn test_generate_nonce_with_answers_a_nonce_of_the_chacha_width()
 }
 
 #[test]
+#[cfg(aes_asm)]
 fn test_generate_nonce_with_answers_a_nonce_of_the_aegis_width()
 -> Result<(), Box<dyn std::error::Error>> {
-    let mut kind = AeadKind::Aegis128L(AeadVariant::new(Aegis128L::new()));
+    let mut kind = AeadKind::Aegis128L(AeadVariant::new(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    ));
 
     let nonce = Aead::generate_nonce_with(&mut kind)?;
 
@@ -606,7 +623,7 @@ proptest! {
         let mut direct = message.clone();
         let mut direct_tag = [0_u8; aegis128l::TAG_SIZE];
 
-        Aegis128L::new().encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
+        Aegis128L::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
 
         prop_assert_eq!(through, direct);
         prop_assert_eq!(through_tag, direct_tag);
@@ -657,7 +674,7 @@ proptest! {
         let mut direct = message.clone();
         let mut direct_tag = [0_u8; aegis256::TAG_SIZE];
 
-        Aegis256::new().encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
+        Aegis256::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
 
         prop_assert_eq!(through, direct);
         prop_assert_eq!(through_tag, direct_tag);
@@ -890,7 +907,7 @@ proptest! {
         let mut sealed = message.clone();
         let mut tag = [0_u8; aegis128l::TAG_SIZE];
 
-        Aegis128L::new().encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
+        Aegis128L::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
 
         let mut through = sealed.clone();
 
@@ -899,7 +916,7 @@ proptest! {
 
         let mut direct = sealed.clone();
 
-        Aegis128L::new()
+        Aegis128L::new().expect("Infallible: this machine has aes")
             .decrypt(&key, &nonce, &aad, &mut direct, &tag)
             .map_err(|why| TestCaseError::fail(alloc::format!("{why}")))?;
 
@@ -920,7 +937,7 @@ proptest! {
         let mut sealed = message.clone();
         let mut tag = [0_u8; aegis256::TAG_SIZE];
 
-        Aegis256::new().encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
+        Aegis256::new().expect("Infallible: this machine has aes").encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
 
         let mut through = sealed.clone();
 
@@ -929,7 +946,7 @@ proptest! {
 
         let mut direct = sealed.clone();
 
-        Aegis256::new()
+        Aegis256::new().expect("Infallible: this machine has aes")
             .decrypt(&key, &nonce, &aad, &mut direct, &tag)
             .map_err(|why| TestCaseError::fail(alloc::format!("{why}")))?;
 

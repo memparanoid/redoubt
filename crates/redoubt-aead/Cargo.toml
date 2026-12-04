@@ -23,9 +23,6 @@ redoubt-rand.workspace                 = true
 redoubt-util.workspace                 = true
 redoubt-zero.workspace                 = true
 
-[target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
-cpufeatures.workspace = true
-
 [features]
 test-utils = ["redoubt-aead-core/test-utils", "redoubt-rand/test-utils"]
 

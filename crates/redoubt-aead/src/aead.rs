@@ -381,7 +381,7 @@ impl Aead {
 
     pub(crate) fn new_aegis(feature_detector: &FeatureDetector) -> Option<Self> {
         if feature_detector.supports_aes() {
-            return Some(Aead::from(AeadVariant::new(Aegis128L::new())));
+            return Aegis128L::new().map(|aegis| Aead::from(AeadVariant::new(aegis)));
         }
 
         None
@@ -418,8 +418,8 @@ impl Aead {
 
         AeadVariants {
             xchachapoly1305: AeadVariant::new(XChaCha20Poly1305::new()),
-            aegis128l: has_aes.then(|| AeadVariant::new(Aegis128L::new())),
-            aegis256: has_aes.then(|| AeadVariant::new(Aegis256::new())),
+            aegis128l: has_aes.then(Aegis128L::new).flatten().map(AeadVariant::new),
+            aegis256: has_aes.then(Aegis256::new).flatten().map(AeadVariant::new),
         }
     }
 

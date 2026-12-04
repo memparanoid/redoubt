@@ -46,7 +46,7 @@ fn widths(case: &TestCase) -> Option<([u8; KEY_SIZE], [u8; NONCE_SIZE], [u8; SHO
 /// the original paper.
 #[test]
 fn test_encrypt_does_not_return_what_the_corpus_calls_invalid() {
-    let mut aead = Aegis256::new();
+    let mut aead = Aegis256::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {
@@ -77,7 +77,7 @@ fn test_encrypt_does_not_return_what_the_corpus_calls_invalid() {
 
 #[test]
 fn test_encrypt_returns_the_ciphertext_and_the_folded_tag_the_corpus_publishes() {
-    let mut aead = Aegis256::new();
+    let mut aead = Aegis256::new().expect("Infallible: this machine has aes");
     let vectors = test_vectors();
 
     for case in vectors.iter() {

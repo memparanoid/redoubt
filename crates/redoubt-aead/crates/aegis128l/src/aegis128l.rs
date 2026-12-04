@@ -9,10 +9,13 @@
 //! difference between a decryption and an opening.
 
 use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
-use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, declassify};
+use redoubt_aead_core::{
+    AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, declassify, machine_has_aes,
+};
 use redoubt_eq::constant_time_eq;
 use redoubt_zero::FastZeroizable;
 
+use crate::HAS_ASM;
 use crate::asm;
 
 /// AEGIS-128L: one key, one nonce, one message.
@@ -21,14 +24,24 @@ use crate::asm;
 /// a call and the assembly empties them before it returns; the key arrives at
 /// each call and leaves with it. So there is no `Drop` here and nothing for one
 /// to do.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub struct Aegis128L;
+///
+/// One exists only where its assembly was built and the processor has AES
+/// instructions: the private field keeps [`Aegis128L::new`] the only way in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Aegis128L(());
 
 impl Aegis128L {
-    /// One.
+    pub(crate) fn new_with(has_aes: bool) -> Option<Self> {
+        (HAS_ASM && has_aes).then_some(Self(()))
+    }
+}
+
+impl Aegis128L {
+    /// One, where this build has the assembly and the processor running it has
+    /// AES instructions; nothing otherwise.
     #[must_use]
-    pub fn new() -> Self {
-        Self
+    pub fn new() -> Option<Self> {
+        Self::new_with(machine_has_aes())
     }
 }
 

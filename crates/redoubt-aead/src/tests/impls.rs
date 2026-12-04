@@ -149,13 +149,17 @@ fn test_another_seals_as_the_one_it_came_from_for_xchachapoly1305() -> TestResul
 #[test]
 #[cfg(aes_asm)]
 fn test_another_seals_as_the_one_it_came_from_for_aegis128l() -> TestResult {
-    another_seals_as_the_one_it_came_from(Aegis128L::new())
+    another_seals_as_the_one_it_came_from(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 #[test]
 #[cfg(aes_asm)]
 fn test_another_seals_as_the_one_it_came_from_for_aegis256() -> TestResult {
-    another_seals_as_the_one_it_came_from(Aegis256::new())
+    another_seals_as_the_one_it_came_from(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    )
 }
 
 // === === === === === === === === === ===
@@ -172,7 +176,9 @@ fn test_into_kind_is_the_xchachapoly1305_kind() {
 #[test]
 #[cfg(aes_asm)]
 fn test_into_kind_is_the_aegis128l_kind() {
-    let kind = Aegis128L::into_kind(AeadVariant::new(Aegis128L::new()));
+    let kind = Aegis128L::into_kind(AeadVariant::new(
+        Aegis128L::new().expect("Infallible: this machine has aes"),
+    ));
 
     assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis128L);
 }
@@ -180,7 +186,9 @@ fn test_into_kind_is_the_aegis128l_kind() {
 #[test]
 #[cfg(aes_asm)]
 fn test_into_kind_is_the_aegis256_kind() {
-    let kind = Aegis256::into_kind(AeadVariant::new(Aegis256::new()));
+    let kind = Aegis256::into_kind(AeadVariant::new(
+        Aegis256::new().expect("Infallible: this machine has aes"),
+    ));
 
     assert_eq!(kind.algorithm(), AeadAlgorithm::Aegis256);
 }

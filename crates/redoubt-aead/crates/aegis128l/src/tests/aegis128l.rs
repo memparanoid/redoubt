@@ -29,6 +29,30 @@ const NONCE: [u8; NONCE_SIZE] = [0x17; NONCE_SIZE];
 const LENGTHS: [usize; 11] = [1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 1024];
 
 // === === === === === === === === === ===
+// new_with
+// === === === === === === === === === ===
+
+#[test]
+fn test_new_with_answers_nothing_where_there_is_no_aes() {
+    assert_eq!(Aegis128L::new_with(false), None);
+}
+
+#[test]
+fn test_new_with_answers_one_where_there_is_aes() {
+    assert!(Aegis128L::new_with(true).is_some());
+}
+
+// === === === === === === === === === ===
+// new
+// === === === === === === === === === ===
+
+/// What every `expect` on `new` in these tests rests on.
+#[test]
+fn test_new_answers_one_on_this_machine() {
+    assert!(Aegis128L::new().is_some());
+}
+
+// === === === === === === === === === ===
 // decrypt
 // === === === === === === === === === ===
 
@@ -44,7 +68,7 @@ const LENGTHS: [usize; 11] = [1, 15, 16, 17, 31, 32, 33, 63, 64, 65, 1024];
 /// whole blocks only would leave the tail of anything that does not end on one.
 #[test]
 fn test_decrypt_empties_the_buffer_when_the_tag_does_not_match() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
 
     for length in LENGTHS {
         let mut data = vec![0xAB_u8; length];
@@ -93,7 +117,7 @@ proptest! {
         let mut data = RedoubtVec::default();
         data.replace_from_mut_slice(&mut plaintext);
 
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
         let mut tag = [0u8; TAG_SIZE];
 
         aead.encrypt(&key, &nonce, &aad, &mut data, &mut tag);
@@ -113,7 +137,7 @@ proptest! {
 /// not something that happens either way.
 #[test]
 fn test_decrypt_leaves_the_plaintext_when_the_tag_matches() -> Result<(), AeadCoreError> {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
 
     for length in LENGTHS {
         let plaintext = vec![0xAB_u8; length];
@@ -135,7 +159,7 @@ fn test_decrypt_leaves_the_plaintext_when_the_tag_matches() -> Result<(), AeadCo
 /// associated data with it, which nothing here owns and nothing here may touch.
 #[test]
 fn test_decrypt_leaves_the_associated_data_when_it_refuses() {
-    let mut aead = Aegis128L::new();
+    let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
     let aad = vec![0xC3_u8; 64];
 
     for length in LENGTHS {
@@ -172,7 +196,7 @@ proptest! {
         aad in proptest::collection::vec(any::<u8>(), 0..=300),
         plaintext in proptest::collection::vec(any::<u8>(), 0..=1024),
     ) {
-        let mut aead = Aegis128L::new();
+        let mut aead = Aegis128L::new().expect("Infallible: this machine has aes");
         let mut data: Vec<u8> = plaintext.clone();
         let mut tag = [0u8; TAG_SIZE];
 

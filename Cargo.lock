@@ -890,7 +890,6 @@ dependencies = [
 name = "redoubt-aead"
 version = "0.1.0-rc.21"
 dependencies = [
- "cpufeatures 0.3.1",
  "proptest",
  "redoubt-aead-aegis128l",
  "redoubt-aead-aegis256",
@@ -945,6 +944,7 @@ dependencies = [
 name = "redoubt-aead-core"
 version = "0.1.0-rc.21"
 dependencies = [
+ "cpufeatures 0.3.1",
  "crabgrind",
  "redoubt-eq",
  "rstest",

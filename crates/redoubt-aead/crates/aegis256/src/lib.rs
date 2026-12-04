@@ -34,7 +34,7 @@ pub use aegis256::Aegis256;
 
 /// Whether the build script found assembly for this target.
 ///
-/// False means [`Aegis256`] has nothing to call and panics if it is asked to
-/// seal or open. It says nothing about whether the machine running the result
-/// has the AES instructions.
+/// False means there is nothing to call, and [`Aegis256::new`] answers `None`,
+/// as it does on a machine without the AES instructions. It says nothing about
+/// whether the machine running the result has them.
 pub const HAS_ASM: bool = cfg!(aegis256_asm);
