@@ -9,7 +9,7 @@ use alloc::vec::Vec;
 
 use proptest::prelude::*;
 
-use redoubt_aead_core::consts::{aegis, aegis256, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis128l, aegis256, chacha, poly1305};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_rand::{
@@ -305,7 +305,7 @@ fn test_generate_nonce_answers_a_nonce_of_the_aegis_width() -> Result<(), Box<dy
 
     let nonce = aead.generate_nonce()?;
 
-    assert_eq!(nonce.len(), aegis::NONCE_SIZE);
+    assert_eq!(nonce.len(), aegis128l::NONCE_SIZE);
 
     Ok(())
 }
@@ -373,7 +373,7 @@ fn test_generate_nonce_with_answers_a_nonce_of_the_aegis_width()
 
     let nonce = Aead::generate_nonce_with(&mut session)?;
 
-    assert_eq!(nonce.len(), aegis::NONCE_SIZE);
+    assert_eq!(nonce.len(), aegis128l::NONCE_SIZE);
 
     Ok(())
 }
@@ -514,13 +514,13 @@ fn test_encrypt_refuses_invalid_inputs_for_xchacha_variant() {
 fn test_encrypt_refuses_invalid_inputs_for_aegis_variant() {
     let aead = Aead::from_algorithm(AeadAlgorithm::Aegis128L);
 
-    for given in every_width_but(aegis::KEY_SIZE) {
+    for given in every_width_but(aegis128l::KEY_SIZE) {
         let mut data = filled(64);
-        let mut tag = filled(aegis::TAG_SIZE);
+        let mut tag = filled(aegis128l::TAG_SIZE);
 
         let result = aead.encrypt(
             &filled(given),
-            &filled(aegis::NONCE_SIZE),
+            &filled(aegis128l::NONCE_SIZE),
             b"",
             &mut data,
             &mut tag,
@@ -530,18 +530,18 @@ fn test_encrypt_refuses_invalid_inputs_for_aegis_variant() {
             result,
             KeyWidth,
             AeadAlgorithm::Aegis128L,
-            aegis::KEY_SIZE,
+            aegis128l::KEY_SIZE,
             given,
             "a key"
         );
     }
 
-    for given in every_width_but(aegis::NONCE_SIZE) {
+    for given in every_width_but(aegis128l::NONCE_SIZE) {
         let mut data = filled(64);
-        let mut tag = filled(aegis::TAG_SIZE);
+        let mut tag = filled(aegis128l::TAG_SIZE);
 
         let result = aead.encrypt(
-            &filled(aegis::KEY_SIZE),
+            &filled(aegis128l::KEY_SIZE),
             &filled(given),
             b"",
             &mut data,
@@ -552,19 +552,19 @@ fn test_encrypt_refuses_invalid_inputs_for_aegis_variant() {
             result,
             NonceWidth,
             AeadAlgorithm::Aegis128L,
-            aegis::NONCE_SIZE,
+            aegis128l::NONCE_SIZE,
             given,
             "a nonce"
         );
     }
 
-    for given in every_width_but(aegis::TAG_SIZE) {
+    for given in every_width_but(aegis128l::TAG_SIZE) {
         let mut data = filled(64);
         let mut tag = filled(given);
 
         let result = aead.encrypt(
-            &filled(aegis::KEY_SIZE),
-            &filled(aegis::NONCE_SIZE),
+            &filled(aegis128l::KEY_SIZE),
+            &filled(aegis128l::NONCE_SIZE),
             b"",
             &mut data,
             &mut tag,
@@ -574,7 +574,7 @@ fn test_encrypt_refuses_invalid_inputs_for_aegis_variant() {
             result,
             TagWidth,
             AeadAlgorithm::Aegis128L,
-            aegis::TAG_SIZE,
+            aegis128l::TAG_SIZE,
             given,
             "a tag"
         );
@@ -624,13 +624,13 @@ proptest! {
         message in prop::collection::vec(any::<u8>(), 0..256),
     ) {
         let mut through = message.clone();
-        let mut through_tag = [0_u8; aegis::TAG_SIZE];
+        let mut through_tag = [0_u8; aegis128l::TAG_SIZE];
 
         Aead::from_algorithm(AeadAlgorithm::Aegis128L)
             .encrypt(&key, &nonce, &aad, &mut through, &mut through_tag)?;
 
         let mut direct = message.clone();
-        let mut direct_tag = [0_u8; aegis::TAG_SIZE];
+        let mut direct_tag = [0_u8; aegis128l::TAG_SIZE];
 
         Aegis128L::new().encrypt(&key, &nonce, &aad, &mut direct, &mut direct_tag);
 
@@ -647,7 +647,7 @@ fn test_encrypt_reports_a_key_of_another_width_to_aegis256() {
     let mut tag = [0_u8; aegis256::TAG_SIZE];
 
     let refused = aead.encrypt(
-        &[0x42; aegis::KEY_SIZE],
+        &[0x42; aegis128l::KEY_SIZE],
         &[0x17; aegis256::NONCE_SIZE],
         b"",
         &mut data,
@@ -833,54 +833,54 @@ fn test_decrypt_refuses_invalid_inputs_for_xchacha_variant() {
 fn test_decrypt_refuses_invalid_inputs_for_aegis_variant() {
     let aead = Aead::from_algorithm(AeadAlgorithm::Aegis128L);
 
-    for given in every_width_but(aegis::KEY_SIZE) {
+    for given in every_width_but(aegis128l::KEY_SIZE) {
         let mut data = filled(64);
 
         let result = aead.decrypt(
             &filled(given),
-            &filled(aegis::NONCE_SIZE),
+            &filled(aegis128l::NONCE_SIZE),
             b"",
             &mut data,
-            &filled(aegis::TAG_SIZE),
+            &filled(aegis128l::TAG_SIZE),
         );
 
         assert_width!(
             result,
             KeyWidth,
             AeadAlgorithm::Aegis128L,
-            aegis::KEY_SIZE,
+            aegis128l::KEY_SIZE,
             given,
             "a key"
         );
     }
 
-    for given in every_width_but(aegis::NONCE_SIZE) {
+    for given in every_width_but(aegis128l::NONCE_SIZE) {
         let mut data = filled(64);
 
         let result = aead.decrypt(
-            &filled(aegis::KEY_SIZE),
+            &filled(aegis128l::KEY_SIZE),
             &filled(given),
             b"",
             &mut data,
-            &filled(aegis::TAG_SIZE),
+            &filled(aegis128l::TAG_SIZE),
         );
 
         assert_width!(
             result,
             NonceWidth,
             AeadAlgorithm::Aegis128L,
-            aegis::NONCE_SIZE,
+            aegis128l::NONCE_SIZE,
             given,
             "a nonce"
         );
     }
 
-    for given in every_width_but(aegis::TAG_SIZE) {
+    for given in every_width_but(aegis128l::TAG_SIZE) {
         let mut data = filled(64);
 
         let result = aead.decrypt(
-            &filled(aegis::KEY_SIZE),
-            &filled(aegis::NONCE_SIZE),
+            &filled(aegis128l::KEY_SIZE),
+            &filled(aegis128l::NONCE_SIZE),
             b"",
             &mut data,
             &filled(given),
@@ -890,7 +890,7 @@ fn test_decrypt_refuses_invalid_inputs_for_aegis_variant() {
             result,
             TagWidth,
             AeadAlgorithm::Aegis128L,
-            aegis::TAG_SIZE,
+            aegis128l::TAG_SIZE,
             given,
             "a tag"
         );
@@ -920,10 +920,10 @@ fn test_decrypt_propagates_a_tag_mismatch_for_xchacha_variant() {
 #[test]
 #[cfg(aes_asm)]
 fn test_decrypt_propagates_a_tag_mismatch_for_aegis_variant() {
-    let key = filled(aegis::KEY_SIZE);
-    let nonce = filled(aegis::NONCE_SIZE);
+    let key = filled(aegis128l::KEY_SIZE);
+    let nonce = filled(aegis128l::NONCE_SIZE);
     let mut data = filled(64);
-    let tag = filled(aegis::TAG_SIZE);
+    let tag = filled(aegis128l::TAG_SIZE);
 
     let result =
         Aead::from_algorithm(AeadAlgorithm::Aegis128L).decrypt(&key, &nonce, b"", &mut data, &tag);
@@ -978,7 +978,7 @@ proptest! {
         message in prop::collection::vec(any::<u8>(), 0..256),
     ) {
         let mut sealed = message.clone();
-        let mut tag = [0_u8; aegis::TAG_SIZE];
+        let mut tag = [0_u8; aegis128l::TAG_SIZE];
 
         Aegis128L::new().encrypt(&key, &nonce, &aad, &mut sealed, &mut tag);
 

@@ -9,7 +9,7 @@ use std::vec::Vec;
 
 use rstest::rstest;
 
-use redoubt_aead_core::consts::aegis::{BLOCK_SIZE, KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{BLOCK_SIZE, KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 
 unsafe extern "C" {
     fn redoubt_aegis128l_encrypt(

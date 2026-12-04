@@ -8,7 +8,7 @@
 //! file owns is the comparison after the second one — which is the whole of the
 //! difference between a decryption and an opening.
 
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, declassify};
 use redoubt_eq::constant_time_eq;
 use redoubt_zero::FastZeroizable;

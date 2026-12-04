@@ -9,7 +9,7 @@
 //! the caller keeps it: what they vouch for is that a copy of that width is
 //! something the sweep reads, which is what the absence beside each leans on.
 
-use redoubt_aead_core::consts::{aegis, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis128l, chacha, poly1305};
 use redoubt_forensics::{AnyError, Forensics, Watching, capture, forensics, is_found};
 use redoubt_zero::FastZeroizable;
 
@@ -24,7 +24,7 @@ const CHACHA_KEY: [u8; chacha::KEY_SIZE] = [
 ];
 
 /// Sixteen distinct bytes, sharing no run with `CHACHA_KEY`.
-const AEGIS_KEY: [u8; aegis::KEY_SIZE] = [
+const AEGIS_KEY: [u8; aegis128l::KEY_SIZE] = [
     0x9E, 0x41, 0x17, 0xC3, 0x5A, 0xF0, 0x2B, 0x88, 0x6D, 0xB4, 0x0A, 0xE7, 0x39, 0x52, 0xCE, 0x71,
 ];
 
@@ -136,9 +136,9 @@ fn test_chacha_widths_mut_leaves_no_key_behind() -> Result<(), AnyError> {
 fn test_aegis_widths_finds_the_key_while_the_caller_holds_it() -> Result<(), AnyError> {
     let mut watch = Forensics::watching(&backwards(&AEGIS_KEY))?;
 
-    let mut key = [0_u8; aegis::KEY_SIZE];
-    let nonce = [0_u8; aegis::NONCE_SIZE];
-    let tag = [0_u8; aegis::TAG_SIZE];
+    let mut key = [0_u8; aegis128l::KEY_SIZE];
+    let nonce = [0_u8; aegis128l::NONCE_SIZE];
+    let tag = [0_u8; aegis128l::TAG_SIZE];
 
     giving(&mut key, &AEGIS_KEY);
 
@@ -157,9 +157,9 @@ fn test_aegis_widths_finds_the_key_while_the_caller_holds_it() -> Result<(), Any
 fn test_aegis_widths_leaves_no_key_behind() -> Result<(), AnyError> {
     let mut watching = Watching::start(&[("key", &backwards(&AEGIS_KEY))])?;
 
-    let mut key = [0_u8; aegis::KEY_SIZE];
-    let nonce = [0_u8; aegis::NONCE_SIZE];
-    let tag = [0_u8; aegis::TAG_SIZE];
+    let mut key = [0_u8; aegis128l::KEY_SIZE];
+    let nonce = [0_u8; aegis128l::NONCE_SIZE];
+    let tag = [0_u8; aegis128l::TAG_SIZE];
 
     giving(&mut key, &AEGIS_KEY);
 
@@ -186,9 +186,9 @@ fn test_aegis_widths_leaves_no_key_behind() -> Result<(), AnyError> {
 fn test_aegis_widths_mut_finds_the_key_while_the_caller_holds_it() -> Result<(), AnyError> {
     let mut watch = Forensics::watching(&backwards(&AEGIS_KEY))?;
 
-    let mut key = [0_u8; aegis::KEY_SIZE];
-    let nonce = [0_u8; aegis::NONCE_SIZE];
-    let mut tag = [0_u8; aegis::TAG_SIZE];
+    let mut key = [0_u8; aegis128l::KEY_SIZE];
+    let nonce = [0_u8; aegis128l::NONCE_SIZE];
+    let mut tag = [0_u8; aegis128l::TAG_SIZE];
 
     giving(&mut key, &AEGIS_KEY);
 
@@ -207,9 +207,9 @@ fn test_aegis_widths_mut_finds_the_key_while_the_caller_holds_it() -> Result<(),
 fn test_aegis_widths_mut_leaves_no_key_behind() -> Result<(), AnyError> {
     let mut watching = Watching::start(&[("key", &backwards(&AEGIS_KEY))])?;
 
-    let mut key = [0_u8; aegis::KEY_SIZE];
-    let nonce = [0_u8; aegis::NONCE_SIZE];
-    let mut tag = [0_u8; aegis::TAG_SIZE];
+    let mut key = [0_u8; aegis128l::KEY_SIZE];
+    let nonce = [0_u8; aegis128l::NONCE_SIZE];
+    let mut tag = [0_u8; aegis128l::TAG_SIZE];
 
     giving(&mut key, &AEGIS_KEY);
 

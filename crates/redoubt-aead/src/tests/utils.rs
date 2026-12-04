@@ -4,7 +4,7 @@
 
 use alloc::vec::Vec;
 
-use redoubt_aead_core::consts::{aegis, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis128l, chacha, poly1305};
 
 use crate::enums::AeadAlgorithm;
 use crate::errors::AeadError;
@@ -14,9 +14,9 @@ const CHACHA_KEY: usize = chacha::KEY_SIZE;
 const CHACHA_NONCE: usize = chacha::XNONCE_SIZE;
 const CHACHA_TAG: usize = poly1305::TAG_SIZE;
 
-const AEGIS_KEY: usize = aegis::KEY_SIZE;
-const AEGIS_NONCE: usize = aegis::NONCE_SIZE;
-const AEGIS_TAG: usize = aegis::TAG_SIZE;
+const AEGIS_KEY: usize = aegis128l::KEY_SIZE;
+const AEGIS_NONCE: usize = aegis128l::NONCE_SIZE;
+const AEGIS_TAG: usize = aegis128l::TAG_SIZE;
 
 /// Past the widest either cipher takes, so a sweep reaches both sides of every
 /// boundary rather than sampling around them.
