@@ -19,27 +19,12 @@ use crate::enums::AeadAlgorithm;
 use crate::sealed::{FixedWidth, Member};
 use crate::traits::AeadMember;
 
-type TestResult = Result<(), Box<dyn std::error::Error>>;
+use crate::tests::support::accepted_widths;
 
-/// Past the widest member width, so the sweep reaches both sides of each.
-const WIDEST: usize = 48;
+type TestResult = Result<(), Box<dyn std::error::Error>>;
 
 fn filled(width: usize) -> Vec<u8> {
     (0..width).map(|at| (at as u8) ^ 0x5a).collect()
-}
-
-/// The widths `from_slice` takes out of every one up to `WIDEST`.
-fn widths_from_slice_takes<const N: usize>() -> Vec<usize> {
-    (0..=WIDEST)
-        .filter(|width| <[u8; N]>::from_slice(&filled(*width)).is_some())
-        .collect()
-}
-
-/// The widths `from_mut_slice` takes out of every one up to `WIDEST`.
-fn widths_from_mut_slice_takes<const N: usize>() -> Vec<usize> {
-    (0..=WIDEST)
-        .filter(|width| <[u8; N]>::from_mut_slice(&mut filled(*width)).is_some())
-        .collect()
 }
 
 // === === === === === === === === === ===
@@ -48,17 +33,23 @@ fn widths_from_mut_slice_takes<const N: usize>() -> Vec<usize> {
 
 #[test]
 fn test_from_slice_takes_sixteen_bytes_and_no_other_width() {
-    assert_eq!(widths_from_slice_takes::<16>(), Vec::from([16]));
+    let accepted = accepted_widths(&|bytes| <[u8; 16]>::from_slice(bytes).is_some());
+
+    assert_eq!(accepted, Vec::from([16]));
 }
 
 #[test]
 fn test_from_slice_takes_twenty_four_bytes_and_no_other_width() {
-    assert_eq!(widths_from_slice_takes::<24>(), Vec::from([24]));
+    let accepted = accepted_widths(&|bytes| <[u8; 24]>::from_slice(bytes).is_some());
+
+    assert_eq!(accepted, Vec::from([24]));
 }
 
 #[test]
 fn test_from_slice_takes_thirty_two_bytes_and_no_other_width() {
-    assert_eq!(widths_from_slice_takes::<32>(), Vec::from([32]));
+    let accepted = accepted_widths(&|bytes| <[u8; 32]>::from_slice(bytes).is_some());
+
+    assert_eq!(accepted, Vec::from([32]));
 }
 
 #[test]
@@ -78,17 +69,23 @@ fn test_from_slice_borrows_the_bytes_it_was_handed() -> TestResult {
 
 #[test]
 fn test_from_mut_slice_takes_sixteen_bytes_and_no_other_width() {
-    assert_eq!(widths_from_mut_slice_takes::<16>(), Vec::from([16]));
+    let accepted = accepted_widths(&|bytes| <[u8; 16]>::from_mut_slice(bytes).is_some());
+
+    assert_eq!(accepted, Vec::from([16]));
 }
 
 #[test]
 fn test_from_mut_slice_takes_twenty_four_bytes_and_no_other_width() {
-    assert_eq!(widths_from_mut_slice_takes::<24>(), Vec::from([24]));
+    let accepted = accepted_widths(&|bytes| <[u8; 24]>::from_mut_slice(bytes).is_some());
+
+    assert_eq!(accepted, Vec::from([24]));
 }
 
 #[test]
 fn test_from_mut_slice_takes_thirty_two_bytes_and_no_other_width() {
-    assert_eq!(widths_from_mut_slice_takes::<32>(), Vec::from([32]));
+    let accepted = accepted_widths(&|bytes| <[u8; 32]>::from_mut_slice(bytes).is_some());
+
+    assert_eq!(accepted, Vec::from([32]));
 }
 
 #[test]
