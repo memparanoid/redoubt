@@ -44,7 +44,7 @@ pub mod poly1305 {
 }
 
 /// AEGIS-128L.
-pub mod aegis {
+pub mod aegis128l {
     /// Bytes of key.
     pub const KEY_SIZE: usize = 16;
 

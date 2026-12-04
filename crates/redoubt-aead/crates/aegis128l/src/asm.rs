@@ -12,7 +12,7 @@
 //! deserves, and whether that equals the one that arrived is settled in
 //! constant time by whoever called this.
 
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 
 #[cfg(aegis128l_asm)]
 unsafe extern "C" {

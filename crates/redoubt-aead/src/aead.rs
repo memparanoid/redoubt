@@ -9,7 +9,7 @@ use core::ops::{Deref, DerefMut};
 
 use redoubt_aead_aegis128l::Aegis128L;
 use redoubt_aead_aegis256::Aegis256;
-use redoubt_aead_core::consts::{aegis, aegis256, chacha};
+use redoubt_aead_core::consts::{aegis128l, aegis256, chacha};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 use redoubt_codec::{BytesRequired, Decode, DecodeError, Encode, RedoubtCodec, RedoubtCodecBuffer};
@@ -108,7 +108,7 @@ impl DerefMut for AeadAlgorithms {
 /// types and no field can hold either.
 pub(crate) enum Session {
     XChachaPoly1305(NonceSessionGenerator<SystemEntropySource, { chacha::XNONCE_SIZE }>),
-    Aegis128L(NonceSessionGenerator<SystemEntropySource, { aegis::NONCE_SIZE }>),
+    Aegis128L(NonceSessionGenerator<SystemEntropySource, { aegis128l::NONCE_SIZE }>),
     Aegis256(NonceSessionGenerator<SystemEntropySource, { aegis256::NONCE_SIZE }>),
 }
 

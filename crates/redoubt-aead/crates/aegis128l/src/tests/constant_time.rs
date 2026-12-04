@@ -17,7 +17,7 @@
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
 use crabgrind::memcheck::{MemState, mark_memory};
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 
 use crate::Aegis128L;

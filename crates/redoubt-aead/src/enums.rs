@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // See LICENSE in the repository root for full license text.
 
-use redoubt_aead_core::consts::{aegis, aegis256, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis128l, aegis256, chacha, poly1305};
 use redoubt_codec::{
     BytesRequired, Decode, DecodeBuffer, DecodeError, DecodeSlice, Encode, EncodeError,
     EncodeSlice, OverflowError, PreAlloc, RedoubtCodecBuffer,
@@ -76,7 +76,7 @@ impl AeadAlgorithm {
     pub const fn key_size(self) -> usize {
         match self {
             Self::XChachaPoly1305 => chacha::KEY_SIZE,
-            Self::Aegis128L => aegis::KEY_SIZE,
+            Self::Aegis128L => aegis128l::KEY_SIZE,
             Self::Aegis256 => aegis256::KEY_SIZE,
         }
     }
@@ -87,7 +87,7 @@ impl AeadAlgorithm {
     pub const fn nonce_size(self) -> usize {
         match self {
             Self::XChachaPoly1305 => chacha::XNONCE_SIZE,
-            Self::Aegis128L => aegis::NONCE_SIZE,
+            Self::Aegis128L => aegis128l::NONCE_SIZE,
             Self::Aegis256 => aegis256::NONCE_SIZE,
         }
     }
@@ -97,7 +97,7 @@ impl AeadAlgorithm {
     pub const fn tag_size(self) -> usize {
         match self {
             Self::XChachaPoly1305 => poly1305::TAG_SIZE,
-            Self::Aegis128L => aegis::TAG_SIZE,
+            Self::Aegis128L => aegis128l::TAG_SIZE,
             Self::Aegis256 => aegis256::TAG_SIZE,
         }
     }

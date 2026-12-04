@@ -12,7 +12,7 @@ use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, 
 
 use redoubt_aead_aegis128l::Aegis128L;
 use redoubt_aead_aegis256::Aegis256;
-use redoubt_aead_core::consts::{aegis, aegis256, chacha, poly1305};
+use redoubt_aead_core::consts::{aegis128l, aegis256, chacha, poly1305};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 use redoubt_aead_xchachapoly1305::XChaCha20Poly1305;
 
@@ -84,9 +84,9 @@ where
 }
 
 fn bench_aegis128l(c: &mut Criterion) {
-    let key = [0x42; aegis::KEY_SIZE];
-    let nonce = [0x17; aegis::NONCE_SIZE];
-    let tag = [0; aegis::TAG_SIZE];
+    let key = [0x42; aegis128l::KEY_SIZE];
+    let nonce = [0x17; aegis128l::NONCE_SIZE];
+    let tag = [0; aegis128l::TAG_SIZE];
 
     bench_encrypt::<Aegis128L>(c, "aegis128l", key, nonce, tag);
     bench_decrypt::<Aegis128L>(c, "aegis128l", key, nonce, tag);

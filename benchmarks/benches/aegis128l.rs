@@ -28,7 +28,7 @@
 use criterion::{BenchmarkId, Criterion, Throughput, black_box, criterion_group, criterion_main};
 
 use redoubt_aead_aegis128l::Aegis128L;
-use redoubt_aead_core::consts::aegis::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
+use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
 
 /// One block, a page, and then sizes where the per-call cost has stopped
