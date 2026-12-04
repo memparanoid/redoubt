@@ -101,9 +101,9 @@ fn refusing<const N: usize>() -> NonceSessionGenerator<SystemEntropySource, N> {
 /// cannot repeat.
 fn counter_of(nonce: &[u8]) -> u32 {
     u32::from_le_bytes(
-        nonce[..size_of::<u32>()]
-            .try_into()
-            .expect("a nonce is wider than its counter"),
+        *nonce
+            .first_chunk::<{ size_of::<u32>() }>()
+            .expect("a nonce should be wider than its counter"),
     )
 }
 
