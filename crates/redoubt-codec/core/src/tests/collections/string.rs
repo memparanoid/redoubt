@@ -252,7 +252,6 @@ fn test_string_decode_from_utf8_validation_error() -> Result<(), Box<dyn std::er
     assert!(matches!(result, Err(DecodeError::PreconditionViolated)));
 
     // Assert zeroization!
-    // Buffer is not zeroized if not exported as vec.
     assert!(buf.is_zeroized());
     assert!(decode_buf.is_zeroized());
     assert!(decoded.is_zeroized());
