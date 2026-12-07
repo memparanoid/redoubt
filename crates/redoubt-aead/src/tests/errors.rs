@@ -13,6 +13,31 @@ use crate::enums::AeadAlgorithm;
 use crate::errors::AeadError;
 
 // ============================================================================
+// AeadError: From<AeadCoreError>
+// ============================================================================
+
+#[test]
+fn test_aead_error_from_aead_core_error_returns_core() {
+    let error = AeadError::from(AeadCoreError::AuthenticationFailed);
+
+    assert_eq!(error, AeadError::Core(AeadCoreError::AuthenticationFailed));
+}
+
+// ============================================================================
+// AeadError: From<EntropyError>
+// ============================================================================
+
+#[test]
+fn test_aead_error_from_entropy_error_returns_nonce_entropy() {
+    let error = AeadError::from(EntropyError::EntropyNotAvailable);
+
+    assert_eq!(
+        error,
+        AeadError::NonceEntropy(EntropyError::EntropyNotAvailable)
+    );
+}
+
+// ============================================================================
 // AeadError: Display
 // ============================================================================
 
