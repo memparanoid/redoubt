@@ -18,7 +18,9 @@ use crate::traits::{
 };
 
 use crate::tests::forensics::support::needles::backwards;
-use crate::tests::forensics::support::{a_buffer_holding, giving, secret_bytes};
+use crate::tests::forensics::support::{
+    a_buffer_holding, giving, secret_bytes, wire_of_bytes_past_its_elements,
+};
 
 type Held = [u8; 32];
 
@@ -484,6 +486,41 @@ fn test_decoding_into_an_array_of_another_width_leaves_nothing() -> Result<(), A
         &report_before,
         &watch.snapshot()?,
         "decoding into an array of another width",
+    );
+
+    Ok(())
+}
+
+#[redoubt_forensics::test]
+fn test_decoding_a_wire_of_bytes_past_its_elements_leaves_nothing() -> Result<(), AnyError> {
+    let mut watch = Forensics::watching(&backwards())?;
+
+    let report_before = watch.snapshot()?;
+
+    let mut wire = wire_of_bytes_past_its_elements(secret_bytes(32))?;
+
+    forensics!({
+        let mut back = Box::new([0_u8; 32]);
+
+        let refused = capture(|| back.decode_from(&mut wire.as_mut_slice()));
+
+        assert!(
+            matches!(refused, Err(DecodeError::PreconditionViolated)),
+            "a wire of bytes past its elements was not refused: {refused:?}"
+        );
+
+        // CORRECTNESS: after the capture. A call made before it writes over the
+        // stack and the registers the operation left, and then the absence
+        // below is about that call and not about the operation.
+        //
+        // Forgotten and not emptied: emptying them is the operation's.
+        core::mem::forget((back, wire));
+    });
+
+    leaves_nothing(
+        &report_before,
+        &watch.snapshot()?,
+        "decoding a wire of bytes past its elements",
     );
 
     Ok(())

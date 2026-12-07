@@ -3,6 +3,7 @@
 // See LICENSE in the repository root for full license text.
 
 use crate::codec_buffer::RedoubtCodecBuffer;
+use crate::collections::helpers::header_size;
 use crate::error::{DecodeError, EncodeError, OverflowError, RedoubtCodecBufferError};
 use crate::support::test_utils::{RedoubtCodecTestBreaker, RedoubtCodecTestBreakerBehaviour};
 use crate::traits::{BytesRequired, Decode, Encode};
@@ -199,6 +200,35 @@ fn test_option_decode_from_truncated_buffer() -> Result<(), Box<dyn std::error::
     // Assert zeroization!
     assert_eq!(decoded, None);
     assert!(slice.is_zeroized());
+
+    Ok(())
+}
+
+#[test]
+fn test_option_decode_from_reports_bytes_required_past_what_none_takes()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut size: Len = 0;
+    let mut bytes_required = (header_size() + 1) as Len;
+    let mut trailing: u8 = 9;
+    let mut buf = RedoubtCodecBuffer::with_capacity(header_size() + 1);
+
+    buf.write(&mut size)?;
+    buf.write(&mut bytes_required)?;
+    buf.write(&mut trailing)?;
+
+    let mut decoded: Option<u8> = None;
+    let mut decode_buf = buf.export_as_vec();
+
+    let result = decoded.decode_from(&mut decode_buf.as_mut_slice());
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+
+    // Assert zeroization!
+    assert!(decode_buf.is_zeroized());
+    assert_eq!(decoded, None);
 
     Ok(())
 }

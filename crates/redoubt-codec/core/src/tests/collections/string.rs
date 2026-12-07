@@ -10,6 +10,7 @@ use crate::collections::string::string_bytes_required;
 use crate::error::{OverflowError, RedoubtCodecBufferError};
 use crate::tests::primitives::utils::{EQUIDISTANT_SAMPLE_SIZE, equidistant_unsigned};
 use crate::traits::{Decode, DecodeSlice, Encode, EncodeSlice};
+use crate::types::Len;
 use crate::{BytesRequired, DecodeError, EncodeError};
 
 use super::utils::test_collection_varying_capacities;
@@ -168,6 +169,66 @@ fn test_string_decode_from_propagates_process_header_error() {
     assert!(buf.is_zeroized());
     assert!(decode_buf.is_zeroized());
     assert!(s.is_zeroized());
+}
+
+#[test]
+fn test_string_decode_from_reports_more_bytes_than_bytes_required_holds()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut size: Len = 2;
+    let mut bytes_required = (header_size() + 1) as Len;
+    let mut letter = b'a';
+    let mut buf = RedoubtCodecBuffer::with_capacity(header_size() + 1);
+
+    buf.write(&mut size)?;
+    buf.write(&mut bytes_required)?;
+    buf.write(&mut letter)?;
+
+    let mut decoded = String::new();
+    let mut decode_buf = buf.export_as_vec();
+
+    let result = decoded.decode_from(&mut decode_buf.as_mut_slice());
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+
+    // Assert zeroization!
+    assert!(decode_buf.is_zeroized());
+    assert!(decoded.is_zeroized());
+
+    Ok(())
+}
+
+#[test]
+fn test_string_decode_from_reports_bytes_required_past_what_its_bytes_take()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut size: Len = 1;
+    let mut bytes_required = (header_size() + 2) as Len;
+    let mut letter = b'a';
+    let mut trailing: u8 = 9;
+    let mut buf = RedoubtCodecBuffer::with_capacity(header_size() + 2);
+
+    buf.write(&mut size)?;
+    buf.write(&mut bytes_required)?;
+    buf.write(&mut letter)?;
+    buf.write(&mut trailing)?;
+
+    let mut decoded = String::new();
+    let mut decode_buf = buf.export_as_vec();
+
+    let result = decoded.decode_from(&mut decode_buf.as_mut_slice());
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+
+    // Assert zeroization!
+    assert!(decode_buf.is_zeroized());
+    assert!(decoded.is_zeroized());
+
+    Ok(())
 }
 
 #[test]
