@@ -11,20 +11,24 @@ use crate::collections::helpers::{
     to_decode_dyn_mut, to_decode_zeroize_dyn_mut, to_encode_dyn_mut, to_encode_zeroize_dyn_mut,
     write_header,
 };
-use crate::error::{DecodeError, OverflowError, RedoubtCodecBufferError};
+use crate::error::{DecodeError, EncodeError, OverflowError, RedoubtCodecBufferError};
 use crate::support::test_utils::{RedoubtCodecTestBreaker, RedoubtCodecTestBreakerBehaviour};
 use crate::traits::{BytesRequired, Decode, DecodeZeroize, Encode, EncodeZeroize};
 use crate::types::Len;
 use redoubt_test_utils::{apply_permutation, index_permutations};
 
+// ============================================================================
 // header_size
+// ============================================================================
 
 #[test]
 fn test_header_size() {
     assert_eq!(header_size(), 2 * size_of::<Len>());
 }
 
+// ============================================================================
 // write_header
+// ============================================================================
 
 #[test]
 fn test_write_header_ok() {
@@ -67,7 +71,10 @@ fn test_write_header_capacity_exceeded_for_bytes_required() {
     ));
 }
 
+// ============================================================================
 // process_header
+// ============================================================================
+
 #[test]
 fn test_process_header_buffer_too_small_for_header() {
     // First precondition violated: buf.len() < *header_size
@@ -238,7 +245,9 @@ fn test_require_payload_taken_returns_ok_for_an_empty_payload_left_untouched() {
     assert!(matches!(result, Ok(())), "{result:?}");
 }
 
+// ============================================================================
 // to_bytes_required_dyn_ref
+// ============================================================================
 
 #[test]
 fn test_to_bytes_required_dyn_ref() -> Result<(), Box<dyn std::error::Error>> {
@@ -253,7 +262,9 @@ fn test_to_bytes_required_dyn_ref() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+// ============================================================================
 // to_encode_dyn_mut
+// ============================================================================
 
 #[test]
 fn test_to_encode_dyn_mut() {
@@ -266,7 +277,9 @@ fn test_to_encode_dyn_mut() {
     assert!(result.is_ok());
 }
 
+// ============================================================================
 // to_decode_dyn_mut
+// ============================================================================
 
 #[test]
 fn test_to_decode_dyn_mut() -> Result<(), Box<dyn std::error::Error>> {
@@ -298,7 +311,9 @@ fn test_to_decode_dyn_mut() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
+// ============================================================================
 // bytes_required_sum
+// ============================================================================
 
 #[test]
 fn test_bytes_required_sum_ok() {
@@ -355,10 +370,15 @@ fn test_bytes_required_sum_overflow() {
 
     let result = bytes_required_sum(refs.into_iter());
 
-    assert!(result.is_err());
+    assert!(matches!(
+        result,
+        Err(OverflowError { reason }) if reason == "bytes_required_sum overflow"
+    ));
 }
 
-// encode_fields / decode_fields
+// ============================================================================
+// encode_fields
+// ============================================================================
 
 #[test]
 fn perm_test_encode_fields_propagates_error_at_any_position()
@@ -384,7 +404,7 @@ fn perm_test_encode_fields_propagates_error_at_any_position()
             &mut buf,
         );
 
-        assert!(result.is_err());
+        assert!(matches!(result, Err(EncodeError::IntentionalEncodeError)));
 
         // Assert zeroization!
         assert!(buf.is_zeroized());
@@ -393,6 +413,10 @@ fn perm_test_encode_fields_propagates_error_at_any_position()
 
     Ok(())
 }
+
+// ============================================================================
+// decode_fields
+// ============================================================================
 
 #[test]
 fn perm_test_decode_fields_propagates_error_at_any_position() {
@@ -441,7 +465,7 @@ fn perm_test_decode_fields_propagates_error_at_any_position() {
                 &mut decode_buf.as_mut_slice(),
             );
 
-            assert!(result.is_err());
+            assert!(matches!(result, Err(DecodeError::IntentionalDecodeError)));
 
             // Assert zeroization!
             assert!(buf.is_zeroized());
@@ -454,8 +478,6 @@ fn perm_test_decode_fields_propagates_error_at_any_position() {
         assert!(fields_clone.is_zeroized());
     });
 }
-
-// Roundtrip
 
 #[test]
 fn test_fields_roundtrip_ok() -> Result<(), Box<dyn std::error::Error>> {
