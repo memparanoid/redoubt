@@ -18,11 +18,11 @@ redoubt-chacha               = { path = "../crates/redoubt-aead/crates/chacha" }
 redoubt-codec                = { path = "../crates/redoubt-codec" }
 redoubt-hkdf                 = { path = "../crates/redoubt-hkdf" }
 redoubt-poly1305             = { path = "../crates/redoubt-aead/crates/poly1305" }
-redoubt-vault                = { path = "../crates/redoubt-vault" }
 redoubt-zero                 = { path = "../crates/redoubt-zero" }
 
 [dev-dependencies]
-criterion = { version = "0.5", features = ["html_reports"] }
+criterion     = { version = "0.5", features = ["html_reports"] }
+redoubt-vault = { path = "../crates/redoubt-vault" }
 
 [[bench]]
 harness = false
