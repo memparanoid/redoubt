@@ -6,7 +6,10 @@
 ///
 /// A question no `cfg` answers: one binary runs on a processor that has them and
 /// on one that does not.
-#[cfg(any(target_arch = "x86_64", target_arch = "aarch64"))]
+#[cfg(all(
+    any(target_arch = "x86_64", target_arch = "aarch64"),
+    not(target_os = "windows")
+))]
 #[must_use]
 pub fn machine_has_aes() -> bool {
     cpufeatures::new!(aes_detection, "aes");
@@ -14,9 +17,12 @@ pub fn machine_has_aes() -> bool {
     aes_detection::get()
 }
 
-/// Whether the processor running this has AES instructions: never, on an
-/// architecture nothing here has AES assembly for.
-#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+/// Whether the processor running this has AES instructions: never, on a
+/// target nothing here has AES assembly for.
+#[cfg(not(all(
+    any(target_arch = "x86_64", target_arch = "aarch64"),
+    not(target_os = "windows")
+)))]
 #[must_use]
 pub fn machine_has_aes() -> bool {
     false
