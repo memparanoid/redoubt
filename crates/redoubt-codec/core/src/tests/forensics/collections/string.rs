@@ -482,9 +482,11 @@ fn test_decoding_out_of_a_wire_cut_short_leaves_nothing() -> Result<(), AnyError
 
     forensics!({
         let mut back = Held::new();
-        let cut = wire.len() - 1;
+        let (_, mut cut_short) = wire
+            .split_last_mut()
+            .ok_or(DecodeError::PreconditionViolated)?;
 
-        let refused = capture(|| back.decode_from(&mut &mut wire[..cut]));
+        let refused = capture(|| back.decode_from(&mut cut_short));
 
         assert!(
             matches!(refused, Err(DecodeError::PreconditionViolated)),

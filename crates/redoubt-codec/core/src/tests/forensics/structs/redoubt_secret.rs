@@ -10,7 +10,7 @@ use redoubt_secret::RedoubtSecret;
 use redoubt_zero::FastZeroizable;
 
 use crate::codec_buffer::RedoubtCodecBuffer;
-use crate::error::EncodeError;
+use crate::error::{DecodeError, EncodeError};
 use crate::traits::{BytesRequired, Decode, Encode};
 
 use crate::tests::forensics::support::needles::{SECRET, backwards};
@@ -237,17 +237,23 @@ fn test_decoding_a_secret_from_a_wire_cut_short_leaves_nothing() -> Result<(), A
 
     forensics!({
         let mut back = RedoubtSecret::<[u8; 32]>::default();
+        let (mut handed, never_handed) = wire
+            .split_at_mut_checked(half)
+            .ok_or(DecodeError::PreconditionViolated)?;
 
-        let refused = capture(|| back.decode_from(&mut &mut wire[..half]));
+        let refused = capture(|| back.decode_from(&mut handed));
 
-        assert!(refused.is_err(), "a wire cut short was not refused");
+        assert!(
+            matches!(refused, Err(DecodeError::PreconditionViolated)),
+            "a wire cut short was not refused: {refused:?}"
+        );
 
         // CORRECTNESS: after the capture. A call made before it writes over
         // the stack and the registers the operation left, and then the absence
         // below is about that call and not about the operation.
         //
         // The half decode was never handed is the test's to empty.
-        wire[half..].fast_zeroize();
+        never_handed.fast_zeroize();
 
         // Forgotten and not emptied: emptying them is the operation's.
         core::mem::forget((back, wire));
