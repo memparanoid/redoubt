@@ -54,6 +54,7 @@ CRATES=(
   redoubt-hkdf
   redoubt-poly1305
   redoubt-aead-aegis128l
+  redoubt-aead-aegis256
 
   redoubt-aead-xchachapoly1305
   redoubt-secret
