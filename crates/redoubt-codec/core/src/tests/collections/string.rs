@@ -240,8 +240,12 @@ fn test_string_decode_from_utf8_validation_error() -> Result<(), Box<dyn std::er
     s.encode_into(&mut buf)?;
 
     // Corrupt buffer with invalid UTF-8 (0xFF is never valid)
-    let data_start = header_size();
-    buf.as_mut_slice()[data_start] = 0xFF;
+    let first_letter = buf
+        .as_mut_slice()
+        .get_mut(header_size())
+        .ok_or("the wire should hold the text after its header")?;
+
+    *first_letter = 0xFF;
 
     // Decode should fail UTF-8 validation
     let mut decoded = String::new();
