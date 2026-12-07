@@ -8,6 +8,8 @@ use redoubt_forensics::AnyError;
 use redoubt_zero::FastZeroizable;
 
 use crate::codec_buffer::RedoubtCodecBuffer;
+use crate::collections::helpers::header_size;
+use crate::types::Len;
 
 use needles::{SECRET, TEXT};
 
@@ -58,6 +60,36 @@ pub(crate) fn a_buffer_holding() -> Result<RedoubtCodecBuffer, AnyError> {
     source.fast_zeroize();
 
     Ok(buffer)
+}
+
+pub(crate) fn wire_of_more_elements_than_bytes(mut held: Vec<u8>) -> Result<Vec<u8>, AnyError> {
+    let mut size = (held.len() + 1) as Len;
+    let mut bytes_required = (header_size() + held.len()) as Len;
+    let mut buffer = RedoubtCodecBuffer::with_capacity(header_size() + held.len());
+
+    buffer.write(&mut size)?;
+    buffer.write(&mut bytes_required)?;
+    buffer.write_slice(held.as_mut_slice())?;
+
+    held.fast_zeroize();
+
+    Ok(buffer.export_as_vec())
+}
+
+pub(crate) fn wire_of_bytes_past_its_elements(mut held: Vec<u8>) -> Result<Vec<u8>, AnyError> {
+    let mut size = held.len() as Len;
+    let mut bytes_required = (header_size() + held.len() + 1) as Len;
+    let mut trailing = 0_u8;
+    let mut buffer = RedoubtCodecBuffer::with_capacity(header_size() + held.len() + 1);
+
+    buffer.write(&mut size)?;
+    buffer.write(&mut bytes_required)?;
+    buffer.write_slice(held.as_mut_slice())?;
+    buffer.write(&mut trailing)?;
+
+    held.fast_zeroize();
+
+    Ok(buffer.export_as_vec())
 }
 
 /// Sixteen bytes of the secret in a `u128`, the widest primitive.

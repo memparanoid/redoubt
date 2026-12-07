@@ -6,10 +6,12 @@ use redoubt_test_utils::{apply_permutation, index_permutations};
 use redoubt_zero::{FastZeroizable, ZeroizationProbe};
 
 use crate::codec_buffer::RedoubtCodecBuffer;
+use crate::collections::helpers::header_size;
 use crate::collections::vec::vec_prealloc;
 use crate::error::{DecodeError, EncodeError, OverflowError, RedoubtCodecBufferError};
 use crate::support::test_utils::{RedoubtCodecTestBreaker, RedoubtCodecTestBreakerBehaviour};
 use crate::traits::{BytesRequired, Decode, Encode};
+use crate::types::Len;
 
 use super::utils::test_collection_varying_capacities;
 
@@ -119,6 +121,35 @@ fn test_vec_decode_from_propagates_process_header_err() {
 }
 
 #[test]
+fn test_vec_decode_from_reports_more_elements_than_bytes_required_holds()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut size: Len = 2;
+    let mut bytes_required = (header_size() + 1) as Len;
+    let mut element: u8 = 7;
+    let mut buf = RedoubtCodecBuffer::with_capacity(header_size() + 1);
+
+    buf.write(&mut size)?;
+    buf.write(&mut bytes_required)?;
+    buf.write(&mut element)?;
+
+    let mut decoded: Vec<u8> = Vec::new();
+    let mut decode_buf = buf.export_as_vec();
+
+    let result = decoded.decode_from(&mut decode_buf.as_mut_slice());
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+
+    // Assert zeroization!
+    assert!(decode_buf.is_zeroized());
+    assert!(decoded.is_zeroized());
+
+    Ok(())
+}
+
+#[test]
 fn test_vec_decode_propagates_decode_err() -> Result<(), Box<dyn std::error::Error>> {
     let mut vec = vec![
         RedoubtCodecTestBreaker::new(RedoubtCodecTestBreakerBehaviour::None, 100),
@@ -145,6 +176,37 @@ fn test_vec_decode_propagates_decode_err() -> Result<(), Box<dyn std::error::Err
     assert!(decode_buf.is_zeroized());
     assert!(vec.is_zeroized());
     assert!(recovered.is_zeroized());
+
+    Ok(())
+}
+
+#[test]
+fn test_vec_decode_from_reports_bytes_required_past_what_its_elements_take()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut size: Len = 1;
+    let mut bytes_required = (header_size() + 2) as Len;
+    let mut element: u8 = 7;
+    let mut trailing: u8 = 9;
+    let mut buf = RedoubtCodecBuffer::with_capacity(header_size() + 2);
+
+    buf.write(&mut size)?;
+    buf.write(&mut bytes_required)?;
+    buf.write(&mut element)?;
+    buf.write(&mut trailing)?;
+
+    let mut decoded: Vec<u8> = Vec::new();
+    let mut decode_buf = buf.export_as_vec();
+
+    let result = decoded.decode_from(&mut decode_buf.as_mut_slice());
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+
+    // Assert zeroization!
+    assert!(decode_buf.is_zeroized());
+    assert!(decoded.is_zeroized());
 
     Ok(())
 }

@@ -13,7 +13,10 @@ use crate::traits::{
 };
 use redoubt_zero::ZeroizingGuard;
 
-use super::helpers::{header_size, process_header, write_header};
+use super::helpers::{
+    header_size, process_header, require_elements_within_payload, require_payload_taken,
+    write_header,
+};
 
 /// Cleanup function for encode errors. Marked #[cold] to keep it out of the hot path.
 #[cold]
@@ -116,12 +119,18 @@ where
     #[inline(always)]
     fn try_decode_from(&mut self, buf: &mut &mut [u8]) -> Result<(), DecodeError> {
         let mut size = ZeroizingGuard::from_mut(&mut 0);
+        let mut payload_len = ZeroizingGuard::from_mut(&mut 0);
 
-        process_header(buf, &mut size)?;
+        process_header(buf, &mut size, &mut payload_len)?;
+        require_elements_within_payload(*size, *payload_len)?;
+
+        let remaining_at_payload = buf.len();
 
         self.prealloc(*size);
 
-        T::decode_slice_from(self.as_mut_slice(), buf)
+        T::decode_slice_from(self.as_mut_slice(), buf)?;
+
+        require_payload_taken(*payload_len, remaining_at_payload, buf.len())
     }
 }
 

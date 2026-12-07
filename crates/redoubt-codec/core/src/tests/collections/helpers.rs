@@ -7,8 +7,9 @@ use redoubt_zero::ZeroizationProbe;
 use crate::codec_buffer::RedoubtCodecBuffer;
 use crate::collections::helpers::{
     bytes_required_sum, decode_fields, encode_fields, header_size, process_header,
-    to_bytes_required_dyn_ref, to_decode_dyn_mut, to_decode_zeroize_dyn_mut, to_encode_dyn_mut,
-    to_encode_zeroize_dyn_mut, write_header,
+    require_elements_within_payload, require_payload_taken, to_bytes_required_dyn_ref,
+    to_decode_dyn_mut, to_decode_zeroize_dyn_mut, to_encode_dyn_mut, to_encode_zeroize_dyn_mut,
+    write_header,
 };
 use crate::error::{DecodeError, OverflowError, RedoubtCodecBufferError};
 use crate::support::test_utils::{RedoubtCodecTestBreaker, RedoubtCodecTestBreakerBehaviour};
@@ -73,7 +74,7 @@ fn test_process_header_buffer_too_small_for_header() {
     let mut output_size = 0usize;
     let mut buf = [0u8; 1]; // Too small for header
 
-    let result = process_header(&mut buf.as_mut_slice(), &mut output_size);
+    let result = process_header(&mut buf.as_mut_slice(), &mut output_size, &mut 0);
 
     assert!(result.is_err());
     assert!(matches!(result, Err(DecodeError::PreconditionViolated)));
@@ -94,7 +95,7 @@ fn test_process_header_buffer_too_small_for_data() -> Result<(), Box<dyn std::er
     buf.write(&mut data)?;
 
     let mut read_buf = buf.as_mut_slice();
-    let result = process_header(&mut read_buf, &mut 0);
+    let result = process_header(&mut read_buf, &mut 0, &mut 0);
 
     assert!(result.is_err());
     assert!(matches!(result, Err(DecodeError::PreconditionViolated)));
@@ -118,7 +119,7 @@ fn test_process_header_buffer_header_size_gt_bytes_required()
     buf.write(&mut data)?;
 
     let mut read_buf = buf.as_mut_slice();
-    let result = process_header(&mut read_buf, &mut 0);
+    let result = process_header(&mut read_buf, &mut 0, &mut 0);
 
     assert!(result.is_err());
     assert!(matches!(result, Err(DecodeError::PreconditionViolated)));
@@ -140,13 +141,101 @@ fn test_process_header_ok() -> Result<(), Box<dyn std::error::Error>> {
     buf.write(&mut data)?;
 
     let mut output_size = 0;
+    let mut payload_len = 0;
     let mut read_buf = buf.as_mut_slice();
-    let result = process_header(&mut read_buf, &mut output_size);
+    let result = process_header(&mut read_buf, &mut output_size, &mut payload_len);
 
     assert!(result.is_ok());
     assert_eq!(output_size, 1);
+    assert_eq!(payload_len, 1);
 
     Ok(())
+}
+
+// ============================================================================
+// require_elements_within_payload
+// ============================================================================
+
+#[test]
+fn test_require_elements_within_payload_reports_one_element_past_the_payload() {
+    let result = require_elements_within_payload(5, 4);
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn test_require_elements_within_payload_reports_the_most_elements_a_usize_holds() {
+    let result = require_elements_within_payload(usize::MAX, 4);
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn test_require_elements_within_payload_returns_ok_for_one_element_per_byte() {
+    let result = require_elements_within_payload(4, 4);
+
+    assert!(matches!(result, Ok(())), "{result:?}");
+}
+
+#[test]
+fn test_require_elements_within_payload_returns_ok_for_no_elements_and_no_payload() {
+    let result = require_elements_within_payload(0, 0);
+
+    assert!(matches!(result, Ok(())), "{result:?}");
+}
+
+// ============================================================================
+// require_payload_taken
+// ============================================================================
+
+#[test]
+fn test_require_payload_taken_reports_a_payload_taken_short() {
+    let result = require_payload_taken(4, 10, 7);
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn test_require_payload_taken_reports_a_payload_taken_past_its_end() {
+    let result = require_payload_taken(4, 10, 5);
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn test_require_payload_taken_reports_a_buffer_that_grew() {
+    let result = require_payload_taken(0, 10, 11);
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+}
+
+#[test]
+fn test_require_payload_taken_returns_ok_for_a_payload_taken_whole() {
+    let result = require_payload_taken(4, 10, 6);
+
+    assert!(matches!(result, Ok(())), "{result:?}");
+}
+
+#[test]
+fn test_require_payload_taken_returns_ok_for_an_empty_payload_left_untouched() {
+    let result = require_payload_taken(0, 10, 10);
+
+    assert!(matches!(result, Ok(())), "{result:?}");
 }
 
 // to_bytes_required_dyn_ref

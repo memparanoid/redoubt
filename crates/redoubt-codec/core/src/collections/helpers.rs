@@ -31,7 +31,11 @@ pub fn write_header(
 }
 
 #[inline(always)]
-pub fn process_header(buf: &mut &mut [u8], output_size: &mut usize) -> Result<(), DecodeError> {
+pub fn process_header(
+    buf: &mut &mut [u8],
+    output_size: &mut usize,
+    payload_len: &mut usize,
+) -> Result<(), DecodeError> {
     let header_size = ZeroizingGuard::from_mut(&mut header_size());
 
     if buf.len() < *header_size {
@@ -68,7 +72,37 @@ pub fn process_header(buf: &mut &mut [u8], output_size: &mut usize) -> Result<()
     // target this runs on; the branch is what a sixteen-bit one would take.
     *output_size = usize::try_from(*size).map_err(|_| DecodeError::PreconditionViolated)?;
 
+    // Uncovered: the `Err`. It was found above to be no longer than the buffer,
+    // whose length is a `usize`.
+    *payload_len = usize::try_from(*expected_len).map_err(|_| DecodeError::PreconditionViolated)?;
+
     Ok(())
+}
+
+/// Every type a collection decodes into takes at least one byte on the wire, so
+/// no encoding of one has more elements than its payload has bytes.
+#[inline(always)]
+pub(crate) fn require_elements_within_payload(
+    size: usize,
+    payload_len: usize,
+) -> Result<(), DecodeError> {
+    if size > payload_len {
+        return Err(DecodeError::PreconditionViolated);
+    }
+
+    Ok(())
+}
+
+#[inline(always)]
+pub(crate) fn require_payload_taken(
+    payload_len: usize,
+    remaining_at_payload: usize,
+    remaining_now: usize,
+) -> Result<(), DecodeError> {
+    match remaining_at_payload.checked_sub(remaining_now) {
+        Some(taken) if taken == payload_len => Ok(()),
+        _ => Err(DecodeError::PreconditionViolated),
+    }
 }
 
 // =============================================================================

@@ -16,7 +16,9 @@ use crate::traits::{
 };
 
 use crate::tests::forensics::support::needles::{backwards, text_backwards};
-use crate::tests::forensics::support::{secret_bytes, text};
+use crate::tests::forensics::support::{
+    secret_bytes, text, wire_of_bytes_past_its_elements, wire_of_more_elements_than_bytes,
+};
 
 type Held = String;
 
@@ -502,6 +504,76 @@ fn test_decoding_out_of_a_wire_cut_short_leaves_nothing() -> Result<(), AnyError
         &report_before,
         &watch.snapshot()?,
         "decoding out of a wire cut short",
+    );
+
+    Ok(())
+}
+
+#[redoubt_forensics::test]
+fn test_decoding_a_wire_of_more_bytes_than_it_holds_leaves_nothing() -> Result<(), AnyError> {
+    let mut watch = Forensics::watching(&text_backwards())?;
+
+    let report_before = watch.snapshot()?;
+
+    let mut wire = wire_of_more_elements_than_bytes(text(64).into_bytes())?;
+
+    forensics!({
+        let mut back = Held::new();
+
+        let refused = capture(|| back.decode_from(&mut wire.as_mut_slice()));
+
+        assert!(
+            matches!(refused, Err(DecodeError::PreconditionViolated)),
+            "a wire of more bytes than it holds was not refused: {refused:?}"
+        );
+
+        // CORRECTNESS: after the capture. A call made before it writes over the
+        // stack and the registers the operation left, and then the absence
+        // below is about that call and not about the operation.
+        //
+        // Forgotten and not emptied: emptying them is the operation's.
+        core::mem::forget((back, wire));
+    });
+
+    leaves_nothing(
+        &report_before,
+        &watch.snapshot()?,
+        "decoding a wire of more bytes than it holds",
+    );
+
+    Ok(())
+}
+
+#[redoubt_forensics::test]
+fn test_decoding_a_wire_of_bytes_past_its_text_leaves_nothing() -> Result<(), AnyError> {
+    let mut watch = Forensics::watching(&text_backwards())?;
+
+    let report_before = watch.snapshot()?;
+
+    let mut wire = wire_of_bytes_past_its_elements(text(64).into_bytes())?;
+
+    forensics!({
+        let mut back = Held::new();
+
+        let refused = capture(|| back.decode_from(&mut wire.as_mut_slice()));
+
+        assert!(
+            matches!(refused, Err(DecodeError::PreconditionViolated)),
+            "a wire of bytes past its text was not refused: {refused:?}"
+        );
+
+        // CORRECTNESS: after the capture. A call made before it writes over the
+        // stack and the registers the operation left, and then the absence
+        // below is about that call and not about the operation.
+        //
+        // Forgotten and not emptied: emptying them is the operation's.
+        core::mem::forget((back, wire));
+    });
+
+    leaves_nothing(
+        &report_before,
+        &watch.snapshot()?,
+        "decoding a wire of bytes past its text",
     );
 
     Ok(())

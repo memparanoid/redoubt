@@ -83,6 +83,26 @@ fn test_processing_a_header_leaves_nothing() {
 }
 
 // ============================================================================
+// require_elements_within_payload
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: it compares two lengths."]
+fn test_requiring_elements_within_a_payload_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
+// require_payload_taken
+// ============================================================================
+
+#[test]
+#[ignore = "Reads no secret: it compares three lengths."]
+fn test_requiring_a_payload_taken_leaves_nothing() {
+    // Intentionally empty.
+}
+
+// ============================================================================
 // to_bytes_required_dyn_ref
 // ============================================================================
 

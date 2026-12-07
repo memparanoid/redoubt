@@ -13,7 +13,10 @@ use crate::traits::{
 };
 use redoubt_zero::ZeroizingGuard;
 
-use super::helpers::{header_size, process_header, write_header};
+use super::helpers::{
+    header_size, process_header, require_elements_within_payload, require_payload_taken,
+    write_header,
+};
 
 /// Cleanup function for encode errors. Marked #[cold] to keep it out of the hot path.
 #[cold]
@@ -104,8 +107,12 @@ impl TryDecode for String {
     #[inline(always)]
     fn try_decode_from(&mut self, buf: &mut &mut [u8]) -> Result<(), DecodeError> {
         let mut size = ZeroizingGuard::from_mut(&mut 0usize);
+        let mut payload_len = ZeroizingGuard::from_mut(&mut 0usize);
 
-        process_header(buf, &mut size)?;
+        process_header(buf, &mut size, &mut payload_len)?;
+        require_elements_within_payload(*size, *payload_len)?;
+
+        let remaining_at_payload = buf.len();
 
         self.prealloc(*size);
 
@@ -114,6 +121,8 @@ impl TryDecode for String {
         // Note: This error branch is unreachable since process_header already validates
         // buffer length. We use `?` instead of expect/unwrap to keep the code panic-free.
         u8::decode_slice_from(bytes, buf)?;
+
+        require_payload_taken(*payload_len, remaining_at_payload, buf.len())?;
 
         // Validated by `redoubt_mem` and not by `core::str::from_utf8`, which
         // reads the text through registers it never empties.

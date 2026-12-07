@@ -11,6 +11,7 @@ use redoubt_forensics::{AnyError, Forensics, capture, forensics, is_found, leave
 use redoubt_zero::FastZeroizable;
 
 use crate::codec_buffer::RedoubtCodecBuffer;
+use crate::collections::helpers::header_size;
 use crate::collections::option::{cleanup_decode_error, cleanup_encode_error};
 use crate::error::{DecodeError, EncodeError};
 use crate::traits::{BytesRequired, Decode, Encode, TryDecode, TryEncode};
@@ -51,6 +52,25 @@ fn wire_of_neither() -> Result<Vec<u8>, AnyError> {
     wire[..size_of::<Len>()].copy_from_slice(&neither.to_ne_bytes());
 
     Ok(wire)
+}
+
+fn wire_of_bytes_past_some() -> Result<Vec<u8>, AnyError> {
+    let mut inner = Box::new([0_u8; 32]);
+
+    giving(&mut *inner);
+
+    let wire_len = header_size() + inner.encode_bytes_required()? + 1;
+    let mut size: Len = 1;
+    let mut bytes_required = wire_len as Len;
+    let mut trailing = 0_u8;
+    let mut buffer = RedoubtCodecBuffer::with_capacity(wire_len);
+
+    buffer.write(&mut size)?;
+    buffer.write(&mut bytes_required)?;
+    inner.encode_into(&mut buffer)?;
+    buffer.write(&mut trailing)?;
+
+    Ok(buffer.export_as_vec())
 }
 
 // ============================================================================
@@ -428,6 +448,41 @@ fn test_decoding_a_wire_that_says_neither_leaves_nothing() -> Result<(), AnyErro
         &report_before,
         &watch.snapshot()?,
         "decoding a wire that says neither",
+    );
+
+    Ok(())
+}
+
+#[redoubt_forensics::test]
+fn test_decoding_a_wire_of_bytes_past_some_leaves_nothing() -> Result<(), AnyError> {
+    let mut watch = Forensics::watching(&backwards())?;
+
+    let report_before = watch.snapshot()?;
+
+    let mut wire = wire_of_bytes_past_some()?;
+
+    forensics!({
+        let mut back: Box<Held> = Box::new(None);
+
+        let refused = capture(|| back.decode_from(&mut wire.as_mut_slice()));
+
+        assert!(
+            matches!(refused, Err(DecodeError::PreconditionViolated)),
+            "a wire of bytes past some was not refused: {refused:?}"
+        );
+
+        // CORRECTNESS: after the capture. A call made before it writes over the
+        // stack and the registers the operation left, and then the absence
+        // below is about that call and not about the operation.
+        //
+        // Forgotten and not emptied: emptying them is the operation's.
+        core::mem::forget((back, wire));
+    });
+
+    leaves_nothing(
+        &report_before,
+        &watch.snapshot()?,
+        "decoding a wire of bytes past some",
     );
 
     Ok(())
