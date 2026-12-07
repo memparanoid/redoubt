@@ -48,8 +48,11 @@ fn wire() -> Result<Vec<u8>, AnyError> {
 fn wire_of_neither() -> Result<Vec<u8>, AnyError> {
     let mut wire = wire()?;
     let neither: Len = 2;
+    let size = wire
+        .first_chunk_mut::<{ size_of::<Len>() }>()
+        .ok_or(DecodeError::PreconditionViolated)?;
 
-    wire[..size_of::<Len>()].copy_from_slice(&neither.to_ne_bytes());
+    *size = neither.to_ne_bytes();
 
     Ok(wire)
 }

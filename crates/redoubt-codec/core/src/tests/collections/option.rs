@@ -212,7 +212,9 @@ fn test_option_decode_from_truncated_buffer() -> Result<(), Box<dyn std::error::
 
     let mut decoded: Option<RedoubtCodecTestBreaker> = None;
     let mut decode_buf = buf.export_as_vec();
-    let mut slice = &mut decode_buf.as_mut_slice()[..bytes_required - 1];
+    let (_, mut slice) = decode_buf
+        .split_last_mut()
+        .ok_or("the wire should hold the encoding")?;
     let result = decoded.decode_from(&mut slice);
 
     assert!(result.is_err());
