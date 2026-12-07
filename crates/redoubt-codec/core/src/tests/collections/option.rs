@@ -173,10 +173,31 @@ fn test_option_decode_from_propagates_invalid_size_value() -> Result<(), Box<dyn
     Ok(())
 }
 
-// Note: Unlike Vec, we cannot test `test_option_decode_from_propagates_decode_err` because
-// Option always creates a fresh T::default() when decoding Some(_), so there's no way to
-// inject a RedoubtCodecTestBreaker with ForceDecodeError behaviour that would survive into
-// the decode path.
+#[test]
+fn test_option_decode_from_propagates_the_inner_decode_error()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut original = Some([7_u8; 2]);
+    let bytes_required = original.encode_bytes_required()?;
+    let mut buf = RedoubtCodecBuffer::with_capacity(bytes_required);
+
+    original.encode_into(&mut buf)?;
+
+    let mut decoded: Option<[u8; 1]> = None;
+    let mut decode_buf = buf.export_as_vec();
+
+    let result = decoded.decode_from(&mut decode_buf.as_mut_slice());
+
+    assert!(
+        matches!(result, Err(DecodeError::PreconditionViolated)),
+        "{result:?}"
+    );
+
+    // Assert zeroization!
+    assert!(decode_buf.is_zeroized());
+    assert_eq!(decoded, None);
+
+    Ok(())
+}
 
 #[test]
 fn test_option_decode_from_truncated_buffer() -> Result<(), Box<dyn std::error::Error>> {
