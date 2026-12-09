@@ -19,6 +19,7 @@ mod hkdf;
 mod libsodium;
 mod rfc;
 mod sha256;
+mod timing;
 mod wycheproof;
 
 use alloc::string::String;

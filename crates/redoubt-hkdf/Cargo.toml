@@ -33,6 +33,8 @@ redoubt-memcheck       = { workspace = true, optional = true }
 redoubt-zero.workspace = true
 
 [dev-dependencies]
-proptest.workspace          = true
-redoubt-forensics.workspace = true
-rstest.workspace            = true
+proptest.workspace           = true
+redoubt-forensics.workspace  = true
+redoubt-metron.workspace     = true
+redoubt-test-utils.workspace = true
+rstest.workspace             = true
