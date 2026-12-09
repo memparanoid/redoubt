@@ -879,6 +879,7 @@ dependencies = [
  "redoubt-hex",
  "redoubt-hkdf",
  "redoubt-mem",
+ "redoubt-metron",
  "redoubt-rand",
  "redoubt-secret",
  "redoubt-util",
@@ -1158,6 +1159,13 @@ dependencies = [
  "redoubt-forensics",
  "redoubt-mem-core",
  "rstest",
+]
+
+[[package]]
+name = "redoubt-metron"
+version = "0.1.0-rc.22"
+dependencies = [
+ "proptest",
 ]
 
 [[package]]
