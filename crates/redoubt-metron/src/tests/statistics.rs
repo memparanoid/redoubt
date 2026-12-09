@@ -21,6 +21,10 @@ fn test_welch_t_returns_zero_below_two_measurements_in_a_class() {
     let t = welch_t(&moments_of(&[1.0]), &moments_of(&[5.0, 9.0]));
 
     assert_eq!(t, 0.0);
+
+    let t = welch_t(&moments_of(&[5.0, 9.0]), &moments_of(&[1.0]));
+
+    assert_eq!(t, 0.0);
 }
 
 #[test]
