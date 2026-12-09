@@ -13,3 +13,4 @@ mod constant_time;
 mod backend;
 mod poly1305;
 mod rfc;
+mod timing;
