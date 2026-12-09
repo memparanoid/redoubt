@@ -17,12 +17,11 @@ path = "src/lib.rs"
 # What `scripts/constant-time.sh` turns on, and nothing else. `crabgrind`
 # generates its bindings with `bindgen`, so a build that carried it would ask
 # every machine for libclang to run an ordinary test.
-constant-time = ["dep:redoubt-memcheck", "redoubt-memcheck/constant-time"]
+constant-time = ["redoubt-memcheck/constant-time"]
 
 [dependencies]
 redoubt-aead-core.workspace = true
 redoubt-asm.workspace       = true
-redoubt-memcheck            = { workspace = true, optional = true }
 redoubt-zero.workspace      = true
 
 [build-dependencies]
@@ -32,6 +31,7 @@ cc.workspace = true
 proptest.workspace           = true
 redoubt-forensics.workspace  = true
 redoubt-mem.workspace        = true
+redoubt-memcheck.workspace   = true
 redoubt-metron.workspace     = true
 redoubt-test-utils.workspace = true
 rstest.workspace             = true
