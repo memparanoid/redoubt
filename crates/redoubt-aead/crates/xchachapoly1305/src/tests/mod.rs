@@ -15,5 +15,6 @@ mod constant_time;
 
 mod libsodium;
 mod rfc;
+mod timing;
 mod wycheproof;
 mod xchachapoly1305;
