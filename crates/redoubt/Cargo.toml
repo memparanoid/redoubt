@@ -18,8 +18,9 @@ redoubt-codec  = { workspace = true }
 redoubt-eq     = { workspace = true }
 redoubt-hex    = { workspace = true }
 redoubt-hkdf   = { workspace = true }
-redoubt-mem    = { workspace = true }
-redoubt-metron = { workspace = true, optional = true }
+redoubt-mem      = { workspace = true }
+redoubt-memcheck = { workspace = true }
+redoubt-metron   = { workspace = true, optional = true }
 redoubt-rand   = { workspace = true }
 redoubt-secret = { workspace = true }
 redoubt-util   = { workspace = true }
@@ -38,6 +39,7 @@ redoubt-codec.workspace = true
 [features]
 default = []
 forensics = ["dep:redoubt-forensics"]
+constant-time = ["redoubt-memcheck/constant-time"]
 metron = ["dep:redoubt-metron"]
 test-utils = [
   "redoubt-codec/test-utils",

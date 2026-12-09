@@ -40,6 +40,7 @@ CRATES=(
   redoubt-forensics-core
   redoubt-forensics
   redoubt-test-utils
+  redoubt-memcheck
   redoubt-metron
 
   redoubt-aead-core

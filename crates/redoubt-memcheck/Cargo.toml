@@ -1,0 +1,23 @@
+[package]
+authors              = ["Federico Hoerth <memparanoid@gmail.com>"]
+categories           = ["development-tools::testing", "cryptography", "no-std"]
+description          = "What Memcheck is told is secret, and what a construction declares public again"
+edition.workspace    = true
+keywords             = ["security", "constant-time", "valgrind", "memcheck", "side-channel"]
+license.workspace    = true
+name                 = "redoubt-memcheck"
+readme.workspace     = true
+repository.workspace = true
+version.workspace    = true
+
+[lib]
+path = "src/lib.rs"
+
+[features]
+# What a constant-time run turns on, and nothing else. `crabgrind` generates its
+# bindings with `bindgen`, so a build that carried it would ask every machine
+# for libclang to run an ordinary test.
+constant-time = ["dep:crabgrind"]
+
+[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
+crabgrind = { workspace = true, optional = true }

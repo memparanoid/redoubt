@@ -310,6 +310,7 @@ pub use redoubt_eq as eq;
 pub use redoubt_hex as hex;
 pub use redoubt_hkdf as hkdf;
 pub use redoubt_mem as mem;
+pub use redoubt_memcheck as memcheck;
 pub use redoubt_rand as rand;
 pub use redoubt_secret as secret;
 pub use redoubt_util as util;

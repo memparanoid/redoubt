@@ -879,6 +879,7 @@ dependencies = [
  "redoubt-hex",
  "redoubt-hkdf",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-metron",
  "redoubt-rand",
  "redoubt-secret",
@@ -1159,6 +1160,13 @@ dependencies = [
  "redoubt-forensics",
  "redoubt-mem-core",
  "rstest",
+]
+
+[[package]]
+name = "redoubt-memcheck"
+version = "0.1.0-rc.23"
+dependencies = [
+ "crabgrind",
 ]
 
 [[package]]

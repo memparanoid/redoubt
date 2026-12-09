@@ -1,0 +1,19 @@
+// Copyright (c) 2025-2026 Federico Hoerth <memparanoid@gmail.com>
+// SPDX-License-Identifier: GPL-3.0-only
+// See LICENSE in the repository root for full license text.
+
+use crate::mark_as_secret;
+
+// ============================================================================
+// mark_as_secret
+// ============================================================================
+
+#[test]
+#[should_panic(expected = "the run should be under Valgrind, or nothing here is measured")]
+fn test_mark_as_secret_panics_outside_valgrind() {
+    let secret = [0x5a_u8; 4];
+
+    mark_as_secret(&secret);
+
+    unreachable!("bytes were marked with nothing to mark them: {secret:?}");
+}
