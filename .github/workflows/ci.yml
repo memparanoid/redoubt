@@ -166,10 +166,11 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
 
       # `libclang-dev` for `bindgen`, which `crabgrind` generates its bindings
-      # with. The Valgrind headers arrive with `valgrind` itself and land where
-      # clang already looks, so nothing here names a path.
-      - name: Install valgrind
-        run: sudo apt-get update && sudo apt-get install -y valgrind libclang-dev
+      # with, and `libseccomp-dev` for `redoubt-test-utils`, which the test
+      # binaries link. The Valgrind headers arrive with `valgrind` itself and
+      # land where clang already looks, so nothing here names a path.
+      - name: Install valgrind, libclang and libseccomp
+        run: sudo apt-get update && sudo apt-get install -y valgrind libclang-dev libseccomp-dev
 
       - name: scripts/constant-time.sh
         run: ./scripts/constant-time.sh
