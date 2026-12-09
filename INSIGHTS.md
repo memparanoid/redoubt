@@ -8,7 +8,7 @@
 
 <h1 align="center">Project Insights</h1>
 
-<p align="center"><em>Generated on 2026-12-08 22:22</em></p>
+<p align="center"><em>Generated on 2026-12-09 00:32</em></p>
 
 ---
 
@@ -16,32 +16,32 @@
 
 | Metric | Coverage | Covered | Total |
 |--------|----------|---------|-------|
-| **Function** | **99.89%** | 915 | 916 |
-| **Line** | **99.68%** | 6,630 | 6,651 |
-| **Region** | **99.43%** | 9,601 | 9,656 |
+| **Function** | **99.89%** | 914 | 915 |
+| **Line** | **99.68%** | 6,627 | 6,648 |
+| **Region** | **99.43%** | 9,598 | 9,653 |
 | **Branch** | **97.54%** | 516 | 529 |
 
 ## Security Audit
 
-**No vulnerabilities found** — scanned 200 crates against 1629 advisories
+**No vulnerabilities found** — scanned 201 crates against 1629 advisories
 
 ## Code Statistics
 
 | Metric | Production | Tests | Total |
 |--------|------------|-------|-------|
-| **Code Lines** | 12,250 | 69,118 | 81,368 |
-| **Total Lines** | 16,981 | 93,070 | 110,051 |
-| **Files** | 206 | 393 | 599 |
-| **Comments** | 1,587 | - | 9,826 |
+| **Code Lines** | 12,264 | 69,112 | 81,376 |
+| **Total Lines** | 17,009 | 93,071 | 110,080 |
+| **Files** | 208 | 395 | 603 |
+| **Comments** | 1,593 | - | 9,838 |
 
-> **Test/Code Ratio:** `5.64x` — 69,118 test lines / 12,250 production lines
+> **Test/Code Ratio:** `5.64x` — 69,112 test lines / 12,264 production lines
 
 ## Tests
 
 | Metric | Count |
 |--------|-------|
-| **Total Tests** | 3,872 |
-| **Total Assertions** | 3,292 |
+| **Total Tests** | 3,874 |
+| **Total Assertions** | 3,295 |
 | **Assertions/Test** | 0.9 |
 | **Lines/Test** | 3.2 |
 
@@ -51,7 +51,7 @@
 | Macro | Count |
 |-------|-------|
 | `assert!` | 1,769 |
-| `assert_eq!` | 1,515 |
+| `assert_eq!` | 1,518 |
 | `debug_assert!` | 5 |
 | `debug_assert_eq!` | 3 |
 
@@ -61,14 +61,14 @@
 
 | Crate | Production Code | Tests |
 |-------|-----------------|-------|
-| `redoubt` | 36 | 0 |
+| `redoubt` | 37 | 0 |
 | `redoubt-aead` | 884 | 300 |
-| `redoubt-aead/aegis128l` | 182 | 122 |
-| `redoubt-aead/aegis256` | 182 | 120 |
+| `redoubt-aead/aegis128l` | 181 | 122 |
+| `redoubt-aead/aegis256` | 181 | 120 |
 | `redoubt-aead/chacha` | 453 | 140 |
-| `redoubt-aead/core` | 131 | 15 |
+| `redoubt-aead/core` | 111 | 13 |
 | `redoubt-aead/poly1305` | 350 | 68 |
-| `redoubt-aead/xchachapoly1305` | 142 | 67 |
+| `redoubt-aead/xchachapoly1305` | 143 | 67 |
 | `redoubt-alloc` | 795 | 472 |
 | `redoubt-asm` | 12 | 1 |
 | `redoubt-buffer` | 340 | 142 |
@@ -85,6 +85,7 @@
 | `redoubt-mem` | 7 | 0 |
 | `redoubt-mem/core` | 247 | 152 |
 | `redoubt-mem/forensics` | 1 | 66 |
+| `redoubt-memcheck` | 34 | 4 |
 | `redoubt-metron` | 267 | 48 |
 | `redoubt-rand` | 362 | 73 |
 | `redoubt-secret` | 84 | 22 |
@@ -96,7 +97,7 @@
 | `redoubt-zero` | 6 | 0 |
 | `redoubt-zero/core` | 610 | 160 |
 | `redoubt-zero/derive` | 393 | 73 |
-| **Total** | **12,250** | **3864** |
+| **Total** | **12,264** | **3866** |
 
 ---
 
