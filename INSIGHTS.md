@@ -8,7 +8,7 @@
 
 <h1 align="center">Project Insights</h1>
 
-<p align="center"><em>Generated on 2026-12-07 05:59</em></p>
+<p align="center"><em>Generated on 2026-12-08 22:22</em></p>
 
 ---
 
@@ -23,35 +23,35 @@
 
 ## Security Audit
 
-**No vulnerabilities found** — scanned 199 crates against 1617 advisories
+**No vulnerabilities found** — scanned 200 crates against 1629 advisories
 
 ## Code Statistics
 
 | Metric | Production | Tests | Total |
 |--------|------------|-------|-------|
-| **Code Lines** | 11,981 | 68,522 | 80,503 |
-| **Total Lines** | 16,607 | 92,183 | 108,790 |
-| **Files** | 199 | 387 | 586 |
-| **Comments** | 1,556 | - | 9,697 |
+| **Code Lines** | 12,250 | 69,118 | 81,368 |
+| **Total Lines** | 16,981 | 93,070 | 110,051 |
+| **Files** | 206 | 393 | 599 |
+| **Comments** | 1,587 | - | 9,826 |
 
-> **Test/Code Ratio:** `5.72x` — 68,522 test lines / 11,981 production lines
+> **Test/Code Ratio:** `5.64x` — 69,118 test lines / 12,250 production lines
 
 ## Tests
 
 | Metric | Count |
 |--------|-------|
-| **Total Tests** | 3,824 |
-| **Total Assertions** | 3,220 |
-| **Assertions/Test** | 0.8 |
-| **Lines/Test** | 3.1 |
+| **Total Tests** | 3,872 |
+| **Total Assertions** | 3,292 |
+| **Assertions/Test** | 0.9 |
+| **Lines/Test** | 3.2 |
 
 <details>
 <summary>Assertion Breakdown</summary>
 
 | Macro | Count |
 |-------|-------|
-| `assert!` | 1,743 |
-| `assert_eq!` | 1,469 |
+| `assert!` | 1,769 |
+| `assert_eq!` | 1,515 |
 | `debug_assert!` | 5 |
 | `debug_assert_eq!` | 3 |
 
@@ -61,7 +61,7 @@
 
 | Crate | Production Code | Tests |
 |-------|-----------------|-------|
-| `redoubt` | 34 | 0 |
+| `redoubt` | 36 | 0 |
 | `redoubt-aead` | 884 | 300 |
 | `redoubt-aead/aegis128l` | 182 | 122 |
 | `redoubt-aead/aegis256` | 182 | 120 |
@@ -85,6 +85,7 @@
 | `redoubt-mem` | 7 | 0 |
 | `redoubt-mem/core` | 247 | 152 |
 | `redoubt-mem/forensics` | 1 | 66 |
+| `redoubt-metron` | 267 | 48 |
 | `redoubt-rand` | 362 | 73 |
 | `redoubt-secret` | 84 | 22 |
 | `redoubt-test-utils` | 166 | 31 |
@@ -95,7 +96,7 @@
 | `redoubt-zero` | 6 | 0 |
 | `redoubt-zero/core` | 610 | 160 |
 | `redoubt-zero/derive` | 393 | 73 |
-| **Total** | **11,981** | **3816** |
+| **Total** | **12,250** | **3864** |
 
 ---
 
