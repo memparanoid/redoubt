@@ -27,7 +27,9 @@ redoubt-memcheck      = { workspace = true, optional = true }
 cc.workspace = true
 
 [dev-dependencies]
-proptest.workspace          = true
-redoubt-forensics.workspace = true
-redoubt-mem.workspace       = true
-rstest.workspace            = true
+proptest.workspace           = true
+redoubt-forensics.workspace  = true
+redoubt-mem.workspace        = true
+redoubt-metron.workspace     = true
+redoubt-test-utils.workspace = true
+rstest.workspace             = true
