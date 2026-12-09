@@ -19,6 +19,7 @@ redoubt-eq     = { workspace = true }
 redoubt-hex    = { workspace = true }
 redoubt-hkdf   = { workspace = true }
 redoubt-mem    = { workspace = true }
+redoubt-metron = { workspace = true, optional = true }
 redoubt-rand   = { workspace = true }
 redoubt-secret = { workspace = true }
 redoubt-util   = { workspace = true }
@@ -37,6 +38,7 @@ redoubt-codec.workspace = true
 [features]
 default = []
 forensics = ["dep:redoubt-forensics"]
+metron = ["dep:redoubt-metron"]
 test-utils = [
   "redoubt-codec/test-utils",
   "redoubt-aead/test-utils",

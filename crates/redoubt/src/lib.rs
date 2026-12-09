@@ -323,3 +323,10 @@ pub use redoubt_zero as zero;
 /// where every item it has is compiled.
 #[cfg(all(feature = "forensics", target_os = "linux"))]
 pub use redoubt_forensics as forensics;
+
+/// Whether an operation runs in constant time on this machine, told by its timings for two classes of input.
+///
+/// Behind a feature because it is `std` where everything else here is `no_std`, and it reads the cycle counter of
+/// x86_64 and aarch64 alone.
+#[cfg(feature = "metron")]
+pub use redoubt_metron as metron;
