@@ -8,7 +8,7 @@
 
 <h1 align="center">Project Insights</h1>
 
-<p align="center"><em>Generated on 2026-12-09 00:32</em></p>
+<p align="center"><em>Generated on 2026-12-09 00:38</em></p>
 
 ---
 
@@ -29,12 +29,12 @@
 
 | Metric | Production | Tests | Total |
 |--------|------------|-------|-------|
-| **Code Lines** | 12,264 | 69,112 | 81,376 |
-| **Total Lines** | 17,009 | 93,071 | 110,080 |
+| **Code Lines** | 12,268 | 69,112 | 81,380 |
+| **Total Lines** | 17,013 | 93,071 | 110,084 |
 | **Files** | 208 | 395 | 603 |
 | **Comments** | 1,593 | - | 9,838 |
 
-> **Test/Code Ratio:** `5.64x` — 69,112 test lines / 12,264 production lines
+> **Test/Code Ratio:** `5.63x` — 69,112 test lines / 12,268 production lines
 
 ## Tests
 
@@ -85,7 +85,7 @@
 | `redoubt-mem` | 7 | 0 |
 | `redoubt-mem/core` | 247 | 152 |
 | `redoubt-mem/forensics` | 1 | 66 |
-| `redoubt-memcheck` | 34 | 4 |
+| `redoubt-memcheck` | 38 | 4 |
 | `redoubt-metron` | 267 | 48 |
 | `redoubt-rand` | 362 | 73 |
 | `redoubt-secret` | 84 | 22 |
@@ -97,7 +97,7 @@
 | `redoubt-zero` | 6 | 0 |
 | `redoubt-zero/core` | 610 | 160 |
 | `redoubt-zero/derive` | 393 | 73 |
-| **Total** | **12,264** | **3866** |
+| **Total** | **12,268** | **3866** |
 
 ---
 
