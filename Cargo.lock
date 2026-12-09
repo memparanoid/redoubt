@@ -919,6 +919,7 @@ dependencies = [
  "redoubt-forensics",
  "redoubt-hkdf",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-util",
  "redoubt-zero",
  "rstest",
@@ -937,6 +938,7 @@ dependencies = [
  "redoubt-forensics",
  "redoubt-hkdf",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-util",
  "redoubt-zero",
  "rstest",
@@ -947,8 +949,6 @@ name = "redoubt-aead-core"
 version = "0.1.0-rc.23"
 dependencies = [
  "cpufeatures 0.3.1",
- "crabgrind",
- "redoubt-eq",
  "rstest",
 ]
 
@@ -966,6 +966,7 @@ dependencies = [
  "redoubt-forensics",
  "redoubt-hkdf",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-poly1305",
  "redoubt-util",
  "redoubt-zero",
@@ -1167,6 +1168,7 @@ name = "redoubt-memcheck"
 version = "0.1.0-rc.23"
 dependencies = [
  "crabgrind",
+ "redoubt-eq",
 ]
 
 [[package]]

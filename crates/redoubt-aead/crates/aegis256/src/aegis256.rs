@@ -5,10 +5,9 @@
 //! The seam between the traits and the two routines.
 
 use redoubt_aead_core::consts::aegis256::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
-use redoubt_aead_core::{
-    AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, declassify, machine_has_aes,
-};
+use redoubt_aead_core::{AeadCoreError, AeadDecrypt, AeadEncrypt, AeadSizes, machine_has_aes};
 use redoubt_eq::constant_time_eq;
+use redoubt_memcheck::declassify;
 use redoubt_zero::FastZeroizable;
 
 use crate::HAS_ASM;

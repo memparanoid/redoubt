@@ -16,17 +16,8 @@ path = "src/lib.rs"
 [features]
 test-utils = []
 
-# What `scripts/constant-time.sh` turns on, and nothing else. `crabgrind`
-# generates its bindings with `bindgen`, so a build that carried it would ask
-# every machine for libclang to run an ordinary test.
-constant-time = ["dep:crabgrind"]
-
-[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
-crabgrind = { workspace = true, optional = true }
-
 [target.'cfg(any(target_arch = "x86_64", target_arch = "aarch64"))'.dependencies]
 cpufeatures.workspace = true
 
 [dev-dependencies]
-redoubt-eq.workspace = true
-rstest.workspace     = true
+rstest.workspace = true

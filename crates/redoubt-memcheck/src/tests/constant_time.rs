@@ -25,15 +25,9 @@
 //! by hand and it passes while measuring nothing, which is what the `ignore`
 //! keeps it from doing under an ordinary suite.
 
-// glibc and not musl: `crabgrind` generates its bindings with `bindgen`, which
-// opens libclang with `dlopen`, and a musl build script is a static binary
-// where that call fails at run time rather than at link.
-#![cfg(all(target_os = "linux", target_env = "gnu"))]
-
-use crabgrind::memcheck::{MemState, mark_memory};
 use redoubt_eq::constant_time_eq;
 
-use crate::declassify;
+use crate::{declassify, mark_as_secret};
 
 const TAG: usize = 16;
 
@@ -47,15 +41,9 @@ fn pair() -> ([u8; TAG], [u8; TAG]) {
     (a, b)
 }
 
-/// Marks both tags undefined, which is how Memcheck is told they are secret.
-///
-/// The marking is refused when nothing is interpreting the process, and a run
-/// that went unmarked would report clean while asking nothing.
 fn as_secret(a: &[u8], b: &[u8]) {
-    mark_memory(a.as_ptr().cast(), a.len(), MemState::Undefined)
-        .expect("the run is not under Valgrind, so nothing here is measured");
-    mark_memory(b.as_ptr().cast(), b.len(), MemState::Undefined)
-        .expect("the run is not under Valgrind, so nothing here is measured");
+    mark_as_secret(a);
+    mark_as_secret(b);
 }
 
 #[inline(never)]
