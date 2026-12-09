@@ -25,8 +25,6 @@
 //! by hand and it passes while measuring nothing, which is what the `ignore`
 //! keeps it from doing under an ordinary suite.
 
-use redoubt_eq::constant_time_eq;
-
 use crate::{declassify, mark_as_secret};
 
 const TAG: usize = 16;
@@ -44,6 +42,15 @@ fn pair() -> ([u8; TAG], [u8; TAG]) {
 fn as_secret(a: &[u8], b: &[u8]) {
     mark_as_secret(a);
     mark_as_secret(b);
+}
+
+/// Whether the two tags hold the same bytes: an or of their xors, which no byte cuts short.
+fn constant_time_eq(a: &[u8; TAG], b: &[u8; TAG]) -> bool {
+    core::hint::black_box(a)
+        .iter()
+        .zip(core::hint::black_box(b))
+        .fold(0, |differs, (x, y)| differs | (x ^ y))
+        == 0
 }
 
 #[inline(never)]

@@ -1168,7 +1168,6 @@ name = "redoubt-memcheck"
 version = "0.1.0-rc.23"
 dependencies = [
  "crabgrind",
- "redoubt-eq",
 ]
 
 [[package]]

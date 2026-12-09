@@ -21,6 +21,3 @@ constant-time = ["dep:crabgrind"]
 
 [target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
 crabgrind = { workspace = true, optional = true }
-
-[dev-dependencies]
-redoubt-eq.workspace = true
