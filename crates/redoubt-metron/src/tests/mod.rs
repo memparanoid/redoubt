@@ -4,6 +4,7 @@
 
 mod support;
 
+mod assess;
 mod statistics;
 mod structs;
 mod timing;

@@ -5,7 +5,7 @@
 use std::collections::hash_map::RandomState;
 use std::hash::{BuildHasher, Hasher};
 
-use crate::enums::Class;
+use crate::enums::{Class, Verdict};
 use crate::structs::{Coin, Moments};
 
 pub(crate) fn moments_of(values: &[f64]) -> Moments {
@@ -98,14 +98,22 @@ pub(crate) fn are_close(left: f64, right: f64) -> bool {
     (left - right).abs() <= 1e-9 * left.abs().max(right.abs()).max(1.0)
 }
 
+pub(crate) fn measurements_of(verdict: &Verdict) -> usize {
+    match verdict {
+        Verdict::Constant { t: _, measurements } | Verdict::NonConstant { t: _, measurements } => {
+            *measurements
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
-    use crate::enums::Class;
+    use crate::enums::{Class, Verdict};
     use crate::structs::Coin;
 
     use super::{
-        affine, are_close, counts_around, fixed_among, in_classes, it_varies, moments_of,
-        random_bytes, slow_down, toss, two_pass, welch_by_formula,
+        affine, are_close, counts_around, fixed_among, in_classes, it_varies, measurements_of,
+        moments_of, random_bytes, slow_down, toss, two_pass, welch_by_formula,
     };
 
     // ========================================================================
@@ -240,5 +248,24 @@ mod tests {
         assert!(!are_close(1_000.0, 1_000.000_01));
         assert!(are_close(0.0, 1e-10));
         assert!(!are_close(0.0, 1e-8));
+    }
+
+    // ========================================================================
+    // measurements_of
+    // ========================================================================
+
+    #[test]
+    fn test_measurements_of_reads_the_count_of_either_verdict() {
+        let constant = Verdict::Constant {
+            t: 1.0,
+            measurements: 7,
+        };
+        let non_constant = Verdict::NonConstant {
+            t: 9.0,
+            measurements: 11,
+        };
+
+        assert_eq!(measurements_of(&constant), 7);
+        assert_eq!(measurements_of(&non_constant), 11);
     }
 }
