@@ -7,3 +7,4 @@ mod constant_time;
 
 mod backend;
 mod eq;
+mod timing;
