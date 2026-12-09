@@ -29,10 +29,12 @@ redoubt-zero.workspace      = true
 cc.workspace = true
 
 [dev-dependencies]
-proptest.workspace          = true
-redoubt-alloc.workspace     = true
-redoubt-forensics.workspace = true
-redoubt-hkdf                = { workspace = true, features = ["test-utils"] }
-redoubt-mem.workspace       = true
-redoubt-util                = { workspace = true, features = ["test-utils"] }
-rstest.workspace            = true
+proptest.workspace           = true
+redoubt-alloc.workspace      = true
+redoubt-forensics.workspace  = true
+redoubt-hkdf                 = { workspace = true, features = ["test-utils"] }
+redoubt-mem.workspace        = true
+redoubt-metron.workspace     = true
+redoubt-test-utils.workspace = true
+redoubt-util                 = { workspace = true, features = ["test-utils"] }
+rstest.workspace             = true

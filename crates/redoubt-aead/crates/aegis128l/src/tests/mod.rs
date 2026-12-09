@@ -14,4 +14,5 @@ mod aegis128l;
 mod libaegis;
 mod probes;
 mod rfc;
+mod timing;
 mod wycheproof;
