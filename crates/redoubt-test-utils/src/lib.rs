@@ -15,10 +15,12 @@ mod tests;
 mod seccomp;
 
 mod permutations;
+mod random;
 mod subprocess;
 
 #[cfg(target_os = "linux")]
 pub use seccomp::{block_syscall, is_seccomp_available};
 
 pub use permutations::{apply_permutation, index_permutations};
+pub use random::random_bytes;
 pub use subprocess::run_test_as_subprocess;

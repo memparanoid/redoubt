@@ -5,4 +5,5 @@
 #[cfg(target_os = "linux")]
 mod seccomp;
 
+mod random;
 mod subprocess;
