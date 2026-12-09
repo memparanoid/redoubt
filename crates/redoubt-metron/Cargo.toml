@@ -1,0 +1,17 @@
+[package]
+authors              = ["Federico Hoerth <memparanoid@gmail.com>"]
+categories           = ["development-tools::testing", "cryptography"]
+description          = "Whether code runs in constant time, told by its timings for two classes of input"
+edition.workspace    = true
+keywords             = ["security", "constant-time", "timing", "side-channel"]
+license.workspace    = true
+name                 = "redoubt-metron"
+readme.workspace     = true
+repository.workspace = true
+version.workspace    = true
+
+[lib]
+path = "src/lib.rs"
+
+[dev-dependencies]
+proptest.workspace = true

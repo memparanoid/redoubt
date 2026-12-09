@@ -30,6 +30,7 @@ members = [
   "crates/redoubt-forensics/allocator",
   "crates/redoubt-forensics/core",
   "crates/redoubt-forensics/macros",
+  "crates/redoubt-metron",
   "crates/redoubt-eq",
   "crates/redoubt-hex",
   "crates/redoubt-mem",
@@ -73,6 +74,7 @@ resolver = "2"
   redoubt-hkdf                 = { path = "crates/redoubt-hkdf", version = "0.1.0-rc.22" }
   redoubt-mem                  = { path = "crates/redoubt-mem", version = "0.1.0-rc.22" }
   redoubt-mem-core             = { path = "crates/redoubt-mem/core", version = "0.1.0-rc.22" }
+  redoubt-metron               = { path = "crates/redoubt-metron", version = "0.1.0-rc.22" }
   redoubt-poly1305             = { path = "crates/redoubt-aead/crates/poly1305", version = "0.1.0-rc.22" }
   redoubt-rand                 = { path = "crates/redoubt-rand", version = "0.1.0-rc.22" }
   redoubt-secret               = { path = "crates/redoubt-secret", version = "0.1.0-rc.22" }
