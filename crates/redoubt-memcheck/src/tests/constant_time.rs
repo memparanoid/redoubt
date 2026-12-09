@@ -39,7 +39,7 @@ fn pair() -> ([u8; TAG], [u8; TAG]) {
     (a, b)
 }
 
-fn as_secret(a: &[u8], b: &[u8]) {
+fn as_secret(a: &mut [u8], b: &mut [u8]) {
     mark_as_secret(a);
     mark_as_secret(b);
 }
@@ -86,9 +86,9 @@ fn branch_on(answer: bool) -> u32 {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_branch_on_the_answer_branches_on_the_secret() {
-    let (a, b) = pair();
+    let (mut a, mut b) = pair();
 
-    as_secret(&a, &b);
+    as_secret(&mut a, &mut b);
 
     let same = constant_time_eq(&a, &b);
 
@@ -98,9 +98,9 @@ fn test_a_branch_on_the_answer_branches_on_the_secret() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_branch_on_the_declassified_answer_branches_on_nothing() {
-    let (a, b) = pair();
+    let (mut a, mut b) = pair();
 
-    as_secret(&a, &b);
+    as_secret(&mut a, &mut b);
 
     let same = declassify(constant_time_eq(&a, &b));
 

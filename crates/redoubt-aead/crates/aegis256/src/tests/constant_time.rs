@@ -52,9 +52,9 @@ fn stops_on_the_key(key: &[u8; KEY_SIZE]) -> usize {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
-    let key = [0x5A_u8; KEY_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
 
-    mark_as_secret(&key);
+    mark_as_secret(&mut key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -66,14 +66,14 @@ fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_encrypt_branches_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; NONCE_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; NONCE_SIZE];
     let mut data = [0x3C_u8; 200];
     let mut tag = [0_u8; TAG_SIZE];
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
+    mark_as_secret(&mut data);
 
     Aegis256::new()
         .expect("Infallible: this machine has aes")
@@ -89,13 +89,13 @@ fn test_encrypt_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_decrypt_branches_on_nothing_but_the_tag_when_it_matches() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; NONCE_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; NONCE_SIZE];
     let (mut data, tag) = sealed(&key, &nonce);
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
+    mark_as_secret(&mut data);
 
     let answer = Aegis256::new()
         .expect("Infallible: this machine has aes")
@@ -109,15 +109,15 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_matches() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_decrypt_branches_on_nothing_but_the_tag_when_it_does_not_match() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; NONCE_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; NONCE_SIZE];
     let (mut data, mut tag) = sealed(&key, &nonce);
 
     tag[0] ^= 1;
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
+    mark_as_secret(&mut data);
 
     let answer = Aegis256::new()
         .expect("Infallible: this machine has aes")

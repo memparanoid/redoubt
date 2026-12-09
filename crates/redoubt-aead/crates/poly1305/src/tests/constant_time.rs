@@ -41,9 +41,9 @@ fn stops_on_the_key(key: &[u8; KEY_SIZE]) -> usize {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
-    let key = [0x5A_u8; KEY_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
 
-    mark_as_secret(&key);
+    mark_as_secret(&mut key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -55,11 +55,11 @@ fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_init_branches_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
     let mut r = [0_u64; R_WORDS];
     let mut s = [0_u8; BLOCK_SIZE];
 
-    mark_as_secret(&key);
+    mark_as_secret(&mut key);
 
     init(Backend::Auto, &mut r, &mut s, &key);
 
@@ -69,8 +69,8 @@ fn test_the_chosen_init_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_update_and_finalize_branch_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let said = [0x3C_u8; 200];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut said = [0x3C_u8; 200];
     let mut r = [0_u64; R_WORDS];
     let mut s = [0_u8; BLOCK_SIZE];
     let mut acc = [0_u64; ACC_WORDS];
@@ -78,8 +78,8 @@ fn test_the_chosen_update_and_finalize_branch_on_nothing() {
     let mut filled = 0_usize;
     let mut tag = [0_u8; TAG_SIZE];
 
-    mark_as_secret(&key);
-    mark_as_secret(&said);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut said);
 
     init(Backend::Auto, &mut r, &mut s, &key);
     update(

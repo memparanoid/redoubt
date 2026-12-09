@@ -40,9 +40,9 @@ fn stops_on_the_key(key: &[u8]) -> usize {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
-    let key = [0x5A_u8; 32];
+    let mut key = [0x5A_u8; 32];
 
-    mark_as_secret(&key);
+    mark_as_secret(&mut key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -54,10 +54,10 @@ fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_sha256_hash_branches_on_nothing() {
-    let data = [0x3C_u8; 200];
+    let mut data = [0x3C_u8; 200];
     let mut out = [0_u8; HASH_SIZE];
 
-    mark_as_secret(&data);
+    mark_as_secret(&mut data);
 
     sha256_hash(Backend::Auto, &data, &mut out);
 
@@ -71,12 +71,12 @@ fn test_the_chosen_sha256_hash_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_hmac_sha256_branches_on_nothing() {
-    let key = [0x5A_u8; 32];
-    let data = [0x3C_u8; 200];
+    let mut key = [0x5A_u8; 32];
+    let mut data = [0x3C_u8; 200];
     let mut out = [0_u8; HASH_SIZE];
 
-    mark_as_secret(&key);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut data);
 
     hmac_sha256(Backend::Auto, &key, &data, &mut out);
 
@@ -90,14 +90,14 @@ fn test_the_chosen_hmac_sha256_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_hkdf_sha256_branches_on_nothing() {
-    let salt = [0xA5_u8; 32];
-    let ikm = [0x5A_u8; 64];
-    let info = [0x3C_u8; 40];
+    let mut salt = [0xA5_u8; 32];
+    let mut ikm = [0x5A_u8; 64];
+    let mut info = [0x3C_u8; 40];
     let mut okm = [0_u8; 100];
 
-    mark_as_secret(&salt);
-    mark_as_secret(&ikm);
-    mark_as_secret(&info);
+    mark_as_secret(&mut salt);
+    mark_as_secret(&mut ikm);
+    mark_as_secret(&mut info);
 
     hkdf_sha256(Backend::Auto, &salt, &ikm, &info, &mut okm);
 

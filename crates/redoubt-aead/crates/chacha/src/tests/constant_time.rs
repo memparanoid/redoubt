@@ -40,9 +40,9 @@ fn stops_on_the_key(key: &[u8; KEY_SIZE]) -> usize {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
-    let key = [0x5A_u8; KEY_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
 
-    mark_as_secret(&key);
+    mark_as_secret(&mut key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -54,12 +54,12 @@ fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_subkey_branches_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; HNONCE_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; HNONCE_SIZE];
     let mut out = [0_u8; KEY_SIZE];
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
 
     subkey(Backend::Auto, &mut out, &key, &nonce);
 
@@ -73,13 +73,13 @@ fn test_the_chosen_subkey_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_xor_under_a_twelve_byte_nonce_branches_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; 12];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; 12];
     let mut data = [0x3C_u8; 200];
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
+    mark_as_secret(&mut data);
 
     xor(Backend::Auto, &key, &nonce, 1, &mut data);
 
@@ -89,13 +89,13 @@ fn test_the_chosen_xor_under_a_twelve_byte_nonce_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_xor_under_an_eight_byte_nonce_branches_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; 8];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; 8];
     let mut data = [0x3C_u8; 200];
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
+    mark_as_secret(&mut data);
 
     xor(Backend::Auto, &key, &nonce, 1, &mut data);
 
@@ -109,13 +109,13 @@ fn test_the_chosen_xor_under_an_eight_byte_nonce_branches_on_nothing() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_xxor_branches_on_nothing() {
-    let key = [0x5A_u8; KEY_SIZE];
-    let nonce = [0xA5_u8; XNONCE_SIZE];
+    let mut key = [0x5A_u8; KEY_SIZE];
+    let mut nonce = [0xA5_u8; XNONCE_SIZE];
     let mut data = [0x3C_u8; 200];
 
-    mark_as_secret(&key);
-    mark_as_secret(&nonce);
-    mark_as_secret(&data);
+    mark_as_secret(&mut key);
+    mark_as_secret(&mut nonce);
+    mark_as_secret(&mut data);
 
     xxor(Backend::Auto, &key, &nonce, 1, &mut data);
 

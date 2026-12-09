@@ -41,7 +41,7 @@ fn pair() -> ([u8; WIDTH], [u8; WIDTH]) {
     (a, b)
 }
 
-fn as_secret(a: &[u8], b: &[u8]) {
+fn as_secret(a: &mut [u8], b: &mut [u8]) {
     mark_as_secret(a);
     mark_as_secret(b);
 }
@@ -70,9 +70,9 @@ fn short_circuiting_eq(a: &[u8], b: &[u8]) -> bool {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_a_short_circuiting_eq_branches_on_the_secret() {
-    let (a, b) = pair();
+    let (mut a, mut b) = pair();
 
-    as_secret(&a, &b);
+    as_secret(&mut a, &mut b);
 
     core::hint::black_box(short_circuiting_eq(&a, &b));
 }
@@ -84,9 +84,9 @@ fn test_a_short_circuiting_eq_branches_on_the_secret() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_rust_eq_branches_on_nothing_but_its_answer() {
-    let (a, b) = pair();
+    let (mut a, mut b) = pair();
 
-    as_secret(&a, &b);
+    as_secret(&mut a, &mut b);
 
     core::hint::black_box(constant_time_eq_using(Backend::Rust, &a, &b));
 }
@@ -94,9 +94,9 @@ fn test_the_rust_eq_branches_on_nothing_but_its_answer() {
 #[test]
 #[ignore = "Memcheck decides; `scripts/constant-time.sh` is what runs it"]
 fn test_the_chosen_eq_branches_on_nothing_but_its_answer() {
-    let (a, b) = pair();
+    let (mut a, mut b) = pair();
 
-    as_secret(&a, &b);
+    as_secret(&mut a, &mut b);
 
     core::hint::black_box(constant_time_eq_using(Backend::Auto, &a, &b));
 }

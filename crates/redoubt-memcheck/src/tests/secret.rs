@@ -11,9 +11,9 @@ use crate::mark_as_secret;
 #[test]
 #[should_panic(expected = "the run should be under Valgrind, or nothing here is measured")]
 fn test_mark_as_secret_panics_outside_valgrind() {
-    let secret = [0x5a_u8; 4];
+    let mut secret = [0x5a_u8; 4];
 
-    mark_as_secret(&secret);
+    mark_as_secret(&mut secret);
 
     unreachable!("bytes were marked with nothing to mark them: {secret:?}");
 }
