@@ -16,20 +16,11 @@
 // where that call fails at run time rather than at link.
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
-use crabgrind::memcheck::{MemState, mark_memory};
 use redoubt_asm::Backend;
+use redoubt_memcheck::mark_as_secret;
 
 use crate::backend::{hkdf_sha256, hmac_sha256, sha256_hash};
 use crate::consts::HASH_SIZE;
-
-/// Marks `bytes` undefined, which is how Memcheck is told they are secret.
-///
-/// The marking is refused when nothing is interpreting the process, and a run
-/// that went unmarked would report clean while asking nothing.
-fn as_secret(bytes: &[u8]) {
-    mark_memory(bytes.as_ptr().cast(), bytes.len(), MemState::Undefined)
-        .expect("the run is not under Valgrind, so nothing here is measured");
-}
 
 // ============================================================================
 // the control
@@ -51,7 +42,7 @@ fn stops_on_the_key(key: &[u8]) -> usize {
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
     let key = [0x5A_u8; 32];
 
-    as_secret(&key);
+    mark_as_secret(&key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -66,7 +57,7 @@ fn test_the_chosen_sha256_hash_branches_on_nothing() {
     let data = [0x3C_u8; 200];
     let mut out = [0_u8; HASH_SIZE];
 
-    as_secret(&data);
+    mark_as_secret(&data);
 
     sha256_hash(Backend::Auto, &data, &mut out);
 
@@ -84,8 +75,8 @@ fn test_the_chosen_hmac_sha256_branches_on_nothing() {
     let data = [0x3C_u8; 200];
     let mut out = [0_u8; HASH_SIZE];
 
-    as_secret(&key);
-    as_secret(&data);
+    mark_as_secret(&key);
+    mark_as_secret(&data);
 
     hmac_sha256(Backend::Auto, &key, &data, &mut out);
 
@@ -104,9 +95,9 @@ fn test_the_chosen_hkdf_sha256_branches_on_nothing() {
     let info = [0x3C_u8; 40];
     let mut okm = [0_u8; 100];
 
-    as_secret(&salt);
-    as_secret(&ikm);
-    as_secret(&info);
+    mark_as_secret(&salt);
+    mark_as_secret(&ikm);
+    mark_as_secret(&info);
 
     hkdf_sha256(Backend::Auto, &salt, &ikm, &info, &mut okm);
 

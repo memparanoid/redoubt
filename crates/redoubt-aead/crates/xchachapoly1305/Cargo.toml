@@ -16,12 +16,8 @@ path = "src/lib.rs"
 [features]
 # What `scripts/constant-time.sh` turns on, and nothing else. `crabgrind`
 # generates its bindings with `bindgen`, so a build that carried it would ask
-# every machine for libclang to run an ordinary test. Memcheck's is what makes
-# the tag's answer public to it.
-constant-time = ["dep:crabgrind", "redoubt-memcheck/constant-time"]
-
-[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
-crabgrind = { workspace = true, optional = true }
+# every machine for libclang to run an ordinary test.
+constant-time = ["redoubt-memcheck/constant-time"]
 
 [dependencies]
 redoubt-aead-core.workspace = true

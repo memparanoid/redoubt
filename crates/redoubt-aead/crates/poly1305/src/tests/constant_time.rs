@@ -16,21 +16,12 @@
 // where that call fails at run time rather than at link.
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
-use crabgrind::memcheck::{MemState, mark_memory};
 use redoubt_aead_core::consts::poly1305::{BLOCK_SIZE, KEY_SIZE, TAG_SIZE};
 use redoubt_asm::Backend;
+use redoubt_memcheck::mark_as_secret;
 
 use crate::backend::{finalize, init, update};
 use crate::consts::{ACC_WORDS, R_WORDS};
-
-/// Marks `bytes` undefined, which is how Memcheck is told they are secret.
-///
-/// The marking is refused when nothing is interpreting the process, and a run
-/// that went unmarked would report clean while asking nothing.
-fn as_secret(bytes: &[u8]) {
-    mark_memory(bytes.as_ptr().cast(), bytes.len(), MemState::Undefined)
-        .expect("the run is not under Valgrind, so nothing here is measured");
-}
 
 // ============================================================================
 // the control
@@ -52,7 +43,7 @@ fn stops_on_the_key(key: &[u8; KEY_SIZE]) -> usize {
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
     let key = [0x5A_u8; KEY_SIZE];
 
-    as_secret(&key);
+    mark_as_secret(&key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -68,7 +59,7 @@ fn test_the_chosen_init_branches_on_nothing() {
     let mut r = [0_u64; R_WORDS];
     let mut s = [0_u8; BLOCK_SIZE];
 
-    as_secret(&key);
+    mark_as_secret(&key);
 
     init(Backend::Auto, &mut r, &mut s, &key);
 
@@ -87,8 +78,8 @@ fn test_the_chosen_update_and_finalize_branch_on_nothing() {
     let mut filled = 0_usize;
     let mut tag = [0_u8; TAG_SIZE];
 
-    as_secret(&key);
-    as_secret(&said);
+    mark_as_secret(&key);
+    mark_as_secret(&said);
 
     init(Backend::Auto, &mut r, &mut s, &key);
     update(

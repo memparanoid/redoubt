@@ -21,10 +21,7 @@ test-utils = []
 # What `scripts/constant-time.sh` turns on, and nothing else. `crabgrind`
 # generates its bindings with `bindgen`, so a build that carried it would ask
 # every machine for libclang to run an ordinary test.
-constant-time = ["dep:crabgrind"]
-
-[target.'cfg(all(target_os = "linux", target_env = "gnu"))'.dependencies]
-crabgrind = { workspace = true, optional = true }
+constant-time = ["dep:redoubt-memcheck", "redoubt-memcheck/constant-time"]
 
 [build-dependencies]
 cc.workspace = true
@@ -32,6 +29,7 @@ cc.workspace = true
 [dependencies]
 redoubt-asm.workspace  = true
 redoubt-mem.workspace  = true
+redoubt-memcheck       = { workspace = true, optional = true }
 redoubt-zero.workspace = true
 
 [dev-dependencies]

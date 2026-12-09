@@ -33,6 +33,7 @@ set -euo pipefail
 # Each crate depends on ones above it and on none below.
 CRATES=(
   redoubt-asm
+  redoubt-memcheck
   redoubt-eq
   redoubt-mem-core
   redoubt-forensics-allocator
@@ -40,7 +41,6 @@ CRATES=(
   redoubt-forensics-core
   redoubt-forensics
   redoubt-test-utils
-  redoubt-memcheck
   redoubt-metron
 
   redoubt-aead-core

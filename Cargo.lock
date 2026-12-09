@@ -911,7 +911,6 @@ name = "redoubt-aead-aegis128l"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "proptest",
  "redoubt-aead-core",
  "redoubt-alloc",
@@ -930,7 +929,6 @@ name = "redoubt-aead-aegis256"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "proptest",
  "redoubt-aead-core",
  "redoubt-alloc",
@@ -956,7 +954,6 @@ dependencies = [
 name = "redoubt-aead-xchachapoly1305"
 version = "0.1.0-rc.23"
 dependencies = [
- "crabgrind",
  "proptest",
  "redoubt-aead-core",
  "redoubt-alloc",
@@ -1005,12 +1002,12 @@ name = "redoubt-chacha"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "proptest",
  "redoubt-aead-core",
  "redoubt-asm",
  "redoubt-forensics",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-zero",
  "rstest",
 ]
@@ -1063,8 +1060,8 @@ name = "redoubt-eq"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "redoubt-asm",
+ "redoubt-memcheck",
  "rstest",
 ]
 
@@ -1113,11 +1110,11 @@ name = "redoubt-hex"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "proptest",
  "redoubt-asm",
  "redoubt-forensics",
  "redoubt-mem",
+ "redoubt-memcheck",
  "rstest",
 ]
 
@@ -1126,11 +1123,11 @@ name = "redoubt-hkdf"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "proptest",
  "redoubt-asm",
  "redoubt-forensics",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-zero",
  "rstest",
 ]
@@ -1182,13 +1179,13 @@ name = "redoubt-poly1305"
 version = "0.1.0-rc.23"
 dependencies = [
  "cc",
- "crabgrind",
  "num-bigint",
  "proptest",
  "redoubt-aead-core",
  "redoubt-asm",
  "redoubt-forensics",
  "redoubt-mem",
+ "redoubt-memcheck",
  "redoubt-zero",
  "rstest",
 ]

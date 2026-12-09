@@ -16,20 +16,11 @@
 // where that call fails at run time rather than at link.
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
 
-use crabgrind::memcheck::{MemState, mark_memory};
 use redoubt_aead_core::consts::aegis128l::{KEY_SIZE, NONCE_SIZE, TAG_SIZE};
 use redoubt_aead_core::{AeadDecrypt, AeadEncrypt};
+use redoubt_memcheck::mark_as_secret;
 
 use crate::Aegis128L;
-
-/// Marks `bytes` undefined, which is how Memcheck is told they are secret.
-///
-/// The marking is refused when nothing is interpreting the process, and a run
-/// that went unmarked would report clean while asking nothing.
-fn as_secret(bytes: &[u8]) {
-    mark_memory(bytes.as_ptr().cast(), bytes.len(), MemState::Undefined)
-        .expect("the run is not under Valgrind, so nothing here is measured");
-}
 
 /// A message sealed under a key, and the tag it was sealed with.
 fn sealed(key: &[u8; KEY_SIZE], nonce: &[u8; NONCE_SIZE]) -> ([u8; 200], [u8; TAG_SIZE]) {
@@ -63,7 +54,7 @@ fn stops_on_the_key(key: &[u8; KEY_SIZE]) -> usize {
 fn test_a_routine_that_stops_on_the_key_branches_on_the_secret() {
     let key = [0x5A_u8; KEY_SIZE];
 
-    as_secret(&key);
+    mark_as_secret(&key);
 
     core::hint::black_box(stops_on_the_key(&key));
 }
@@ -80,9 +71,9 @@ fn test_encrypt_branches_on_nothing() {
     let mut data = [0x3C_u8; 200];
     let mut tag = [0_u8; TAG_SIZE];
 
-    as_secret(&key);
-    as_secret(&nonce);
-    as_secret(&data);
+    mark_as_secret(&key);
+    mark_as_secret(&nonce);
+    mark_as_secret(&data);
 
     Aegis128L::new()
         .expect("Infallible: this machine has aes")
@@ -102,9 +93,9 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_matches() {
     let nonce = [0xA5_u8; NONCE_SIZE];
     let (mut data, tag) = sealed(&key, &nonce);
 
-    as_secret(&key);
-    as_secret(&nonce);
-    as_secret(&data);
+    mark_as_secret(&key);
+    mark_as_secret(&nonce);
+    mark_as_secret(&data);
 
     let answer = Aegis128L::new()
         .expect("Infallible: this machine has aes")
@@ -122,9 +113,9 @@ fn test_decrypt_branches_on_nothing_but_the_tag_when_it_does_not_match() {
 
     tag[0] ^= 1;
 
-    as_secret(&key);
-    as_secret(&nonce);
-    as_secret(&data);
+    mark_as_secret(&key);
+    mark_as_secret(&nonce);
+    mark_as_secret(&data);
 
     let answer = Aegis128L::new()
         .expect("Infallible: this machine has aes")
