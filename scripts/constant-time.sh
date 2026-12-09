@@ -67,6 +67,15 @@ REPORTED=42
 # its first case and owes `$REPORTED`: where it stops reporting, nothing after
 # it in that package is a measurement.
 CASES=(
+  "redoubt-mem-core test_a_check_that_stops_at_the_first_set_byte_branches_on_the_secret $REPORTED"
+  "redoubt-mem-core test_copy_nonoverlapping_branches_on_nothing::backend_1_Backend__Rust 0"
+  "redoubt-mem-core test_copy_nonoverlapping_branches_on_nothing::backend_2_Backend__Auto 0"
+  "redoubt-mem-core test_swap_nonoverlapping_branches_on_nothing::backend_1_Backend__Rust 0"
+  "redoubt-mem-core test_swap_nonoverlapping_branches_on_nothing::backend_2_Backend__Auto 0"
+  "redoubt-mem-core test_is_zeroized_branches_on_nothing_but_its_answer::backend_1_Backend__Rust 0"
+  "redoubt-mem-core test_is_zeroized_branches_on_nothing_but_its_answer::backend_2_Backend__Auto 0"
+  "redoubt-mem-core test_zeroize_branches_on_nothing::backend_1_Backend__Rust 0"
+  "redoubt-mem-core test_zeroize_branches_on_nothing::backend_2_Backend__Auto 0"
   "redoubt-eq test_a_short_circuiting_eq_branches_on_the_secret $REPORTED"
   "redoubt-eq test_the_rust_eq_branches_on_nothing_but_its_answer 0"
   "redoubt-eq test_the_chosen_eq_branches_on_nothing_but_its_answer 0"
