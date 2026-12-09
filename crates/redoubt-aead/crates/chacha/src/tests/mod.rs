@@ -17,4 +17,5 @@ mod backend;
 mod chacha20;
 mod hchacha20;
 mod rfc;
+mod timing;
 mod xchacha20;
