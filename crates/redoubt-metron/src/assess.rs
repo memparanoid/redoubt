@@ -2,7 +2,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // See LICENSE in the repository root for full license text.
 
-use crate::consts::{BATCH, THRESHOLD};
 use crate::cycles::cycles;
 use crate::enums::{Class, Verdict};
 use crate::structs::Assessment;
@@ -16,9 +15,7 @@ pub fn assess<I: Default>(
 ) -> Verdict {
     let mut assessment = Assessment::new(cycles());
 
-    while assessment.measured < measurements {
-        let count = BATCH.min(measurements - assessment.measured);
-
+    while let Some(count) = assessment.next_batch(measurements) {
         assessment.measure(count, prepare, operation);
     }
 
@@ -34,9 +31,7 @@ pub fn assess_until_non_constant<I: Default>(
 ) -> Verdict {
     let mut assessment = Assessment::new(cycles());
 
-    while assessment.measured < cap && assessment.largest_t() <= THRESHOLD {
-        let count = BATCH.min(cap - assessment.measured);
-
+    while let Some(count) = assessment.next_batch_until_non_constant(cap) {
         assessment.measure(count, prepare, operation);
     }
 

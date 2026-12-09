@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // See LICENSE in the repository root for full license text.
 
-use crate::consts::{PERCENTILES, TESTS, THRESHOLD};
+use crate::consts::{BATCH, PERCENTILES, TESTS, THRESHOLD};
 use crate::cycles::cycles;
 use crate::enums::{Class, Verdict};
 use crate::statistics::{threshold_at, welch_t};
@@ -117,6 +117,25 @@ impl Assessment {
             tests: Default::default(),
             measured: 0,
         }
+    }
+
+    /// How many to measure next toward `measurements`, at most a batch; `None` once they are all taken.
+    pub(crate) fn next_batch(&self, measurements: usize) -> Option<usize> {
+        if self.measured >= measurements {
+            return None;
+        }
+
+        Some(BATCH.min(measurements - self.measured))
+    }
+
+    /// How many to measure next toward `cap`, at most a batch; `None` once a test tells the classes apart or `cap` is
+    /// reached.
+    pub(crate) fn next_batch_until_non_constant(&self, cap: usize) -> Option<usize> {
+        if self.largest_t() > THRESHOLD {
+            return None;
+        }
+
+        self.next_batch(cap)
     }
 
     /// Takes a batch in: each measurement goes into every test whose crop keeps it. The crops are fixed by the first

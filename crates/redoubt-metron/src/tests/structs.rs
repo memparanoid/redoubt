@@ -7,13 +7,15 @@ use std::cell::RefCell;
 use proptest::collection::vec;
 use proptest::prelude::*;
 
-use crate::consts::THRESHOLD;
+use crate::consts::{BATCH, THRESHOLD};
 use crate::enums::{Class, Verdict};
 use crate::structs::{Assessment, Coin, Moments, Test};
 
 use crate::tests::support::{
     are_close, fixed_among, in_classes, it_varies, moments_of, slow_down, toss, two_pass,
 };
+
+const TICKS: [u64; 4] = [100, 103, 101, 107];
 
 // ============================================================================
 // Moments
@@ -84,6 +86,73 @@ fn test_test_takes_each_measurement_into_its_class() {
     test.push(Class::Random, 34);
 
     assert!(are_close(test.t(), -9.391_485_505_499_116));
+}
+
+// ============================================================================
+// Assessment::next_batch
+// ============================================================================
+
+#[test]
+fn test_next_batch_returns_none_once_the_measurements_are_taken() {
+    let (classes, both) = in_classes(&TICKS, &TICKS);
+    let mut assessment = Assessment::new(1);
+
+    assessment.record(&classes, &both);
+
+    assert_eq!(assessment.next_batch(8), None);
+    assert_eq!(assessment.next_batch(5), None);
+}
+
+#[test]
+fn test_next_batch_returns_what_is_left_when_it_is_less_than_a_batch() {
+    let (classes, both) = in_classes(&TICKS, &TICKS);
+    let mut assessment = Assessment::new(1);
+
+    assessment.record(&classes, &both);
+
+    assert_eq!(assessment.next_batch(11), Some(3));
+}
+
+#[test]
+fn test_next_batch_returns_a_whole_batch_while_more_is_left() {
+    let assessment = Assessment::new(1);
+
+    assert_eq!(assessment.next_batch(3 * BATCH), Some(BATCH));
+}
+
+// ============================================================================
+// Assessment::next_batch_until_non_constant
+// ============================================================================
+
+#[test]
+fn test_next_batch_until_non_constant_returns_none_once_the_classes_are_told_apart() {
+    let (classes, both) = in_classes(&slow_down(&TICKS, 1_000), &TICKS);
+    let mut assessment = Assessment::new(1);
+
+    assessment.record(&classes, &both);
+
+    assert_eq!(assessment.next_batch_until_non_constant(3 * BATCH), None);
+}
+
+#[test]
+fn test_next_batch_until_non_constant_returns_none_at_the_cap_with_the_classes_never_told_apart() {
+    let (classes, both) = in_classes(&TICKS, &TICKS);
+    let mut assessment = Assessment::new(1);
+
+    assessment.record(&classes, &both);
+    assessment.record(&classes, &both);
+
+    assert_eq!(assessment.next_batch_until_non_constant(16), None);
+}
+
+#[test]
+fn test_next_batch_until_non_constant_returns_what_is_left_while_the_classes_are_alike() {
+    let (classes, both) = in_classes(&TICKS, &TICKS);
+    let mut assessment = Assessment::new(1);
+
+    assessment.record(&classes, &both);
+
+    assert_eq!(assessment.next_batch_until_non_constant(20), Some(12));
 }
 
 // ============================================================================
