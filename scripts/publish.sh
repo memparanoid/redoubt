@@ -34,14 +34,14 @@ set -euo pipefail
 CRATES=(
   redoubt-asm
   redoubt-memcheck
+  redoubt-test-utils
+  redoubt-metron
   redoubt-eq
   redoubt-mem-core
   redoubt-forensics-allocator
   redoubt-forensics-macros
   redoubt-forensics-core
   redoubt-forensics
-  redoubt-test-utils
-  redoubt-metron
 
   redoubt-aead-core
   redoubt-mem
