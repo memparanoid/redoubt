@@ -46,7 +46,8 @@ fn test_upcoming_backwards_returns_the_next_pieces_backwards() -> Result<(), Ent
 
     let needles = mock.upcoming_backwards(&[3, 1]);
 
-    assert_eq!(needles, [vec![0x55, 0x44, 0x33], vec![0x66]]);
+    assert_eq!(*needles[0], [0x55, 0x44, 0x33]);
+    assert_eq!(*needles[1], [0x66]);
 
     let mut second = [0u8; 3];
     let mut third = [0u8; 1];

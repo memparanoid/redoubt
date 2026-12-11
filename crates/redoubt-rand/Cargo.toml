@@ -17,6 +17,7 @@ path = "src/lib.rs"
 getrandom.workspace   = true
 redoubt-asm.workspace = true
 redoubt-mem           = { workspace = true, optional = true }
+redoubt-zero-core     = { workspace = true, optional = true }
 
 [target.'cfg(any(target_os = "linux", target_os = "android", target_os = "macos", target_os = "ios"))'.dependencies]
 libc.workspace = true
@@ -32,4 +33,4 @@ redoubt-test-utils.workspace = true
 rstest.workspace             = true
 
 [features]
-test-utils = ["dep:redoubt-mem"]
+test-utils = ["dep:redoubt-mem", "dep:redoubt-zero-core"]

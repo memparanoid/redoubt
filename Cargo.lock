@@ -1221,6 +1221,7 @@ dependencies = [
  "redoubt-forensics",
  "redoubt-mem",
  "redoubt-test-utils",
+ "redoubt-zero-core",
  "rstest",
 ]
 

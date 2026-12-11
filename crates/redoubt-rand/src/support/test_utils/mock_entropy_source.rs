@@ -7,6 +7,8 @@ extern crate std;
 use alloc::vec::Vec;
 use core::cell::{Cell, OnceCell};
 
+use redoubt_zero_core::ZeroizingGuard;
+
 use crate::error::EntropyError;
 use crate::system::SystemEntropySource;
 use crate::traits::EntropySource;
@@ -51,14 +53,15 @@ impl MockEntropySource {
         }
     }
 
-    /// The next pieces the stream hands out, one per size and each backwards,
-    /// and from then on every fill has to ask for exactly those sizes, in order.
+    /// The next pieces the stream hands out, one per size, each backwards and
+    /// emptied once dropped, and from then on every fill has to ask for exactly
+    /// those sizes, in order.
     ///
     /// # Panics
     ///
     /// Without a stream, on a second ask, or where the stream is shorter than
     /// the sizes.
-    pub fn upcoming_backwards(&self, sizes: &[usize]) -> Vec<Vec<u8>> {
+    pub fn upcoming_backwards(&self, sizes: &[usize]) -> Vec<ZeroizingGuard<Vec<u8>>> {
         let MockEntropySourceBehaviour::YieldOver(stream) = self.behaviour else {
             panic!("only a mock yielding over a stream has needles to hand out");
         };
@@ -77,7 +80,9 @@ impl MockEntropySource {
                 .and_then(|rest| rest.get(..size))
                 .expect("the stream should hold every needle asked for");
 
-            needles.push(backwards(piece));
+            let mut needle = backwards(piece);
+
+            needles.push(ZeroizingGuard::from_mut(&mut needle));
 
             at += size;
         }
@@ -165,19 +170,19 @@ impl Drop for MockEntropySource {
     }
 }
 
-/// The needle, read from the last byte to the first, volatile and one at a
-/// time: a reverse through a vector register would hold the bytes forwards.
+/// The needle: copied and turned around in place by redoubt-mem, which leaves
+/// no register holding it forwards.
 fn backwards(of: &[u8]) -> Vec<u8> {
     let mut needle = alloc::vec![0_u8; of.len()];
 
-    for at in 0..of.len() {
-        // SAFETY: both in bounds of live slices of the same length.
-        unsafe {
-            needle
-                .as_mut_ptr()
-                .add(at)
-                .write_volatile(of.as_ptr().add(of.len() - 1 - at).read_volatile());
-        }
+    // SAFETY: `needle` was made as long as `of`, in an allocation of its own.
+    unsafe { redoubt_mem::copy_nonoverlapping(of.as_ptr(), needle.as_mut_ptr(), of.len()) };
+
+    let half = needle.len() / 2;
+    let (front, back) = needle.split_at_mut(half);
+
+    for (first, last) in front.iter_mut().zip(back.iter_mut().rev()) {
+        redoubt_mem::swap(first, last);
     }
 
     needle

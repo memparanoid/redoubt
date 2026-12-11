@@ -22,6 +22,73 @@ fn wipe(into: &mut [u8]) {
 }
 
 // ============================================================================
+// upcoming_backwards
+// ============================================================================
+
+#[redoubt_forensics::test]
+fn test_what_upcoming_backwards_handed_back_is_found_while_it_is_held() -> Result<(), AnyError> {
+    let mock = MockEntropySource::new(MockEntropySourceBehaviour::YieldOver(&STREAM));
+
+    let mut watch = Forensics::watching(&STREAM[..WIDE])?;
+
+    forensics!({
+        let mut dest = [0_u8; WIDE];
+
+        let needles = capture(|| mock.upcoming_backwards(&[WIDE]));
+
+        core::mem::forget(needles);
+
+        mock.fill_bytes(&mut dest)?;
+        wipe(&mut dest);
+    });
+
+    is_found(
+        &watch.snapshot()?,
+        "a piece backwards, handed back and held",
+    );
+
+    Ok(())
+}
+
+#[redoubt_forensics::test]
+fn test_upcoming_backwards_leaves_nothing_once_what_it_handed_back_is_dropped()
+-> Result<(), AnyError> {
+    let mock = MockEntropySource::new(MockEntropySourceBehaviour::YieldOver(&STREAM));
+    let needle_mock = MockEntropySource::new(MockEntropySourceBehaviour::YieldOver(&STREAM));
+    let pieces = needle_mock.upcoming_backwards(&[WIDE]);
+
+    let mut watching = Watching::start(&[
+        ("a piece", &pieces[0]),
+        ("a piece backwards", &STREAM[..WIDE]),
+    ])?;
+
+    let mut drawn = [0_u8; WIDE];
+
+    drop(pieces);
+
+    needle_mock.fill_bytes(&mut drawn)?;
+    wipe(&mut drawn);
+
+    forensics!({
+        let mut dest = [0_u8; WIDE];
+
+        let needles = capture(|| mock.upcoming_backwards(&[WIDE]));
+
+        // CORRECTNESS: after the capture. A call made before it writes over
+        // the stack and the registers the operation left, and then the absence
+        // below is about that call and not about the operation.
+        drop(needles);
+
+        mock.fill_bytes(&mut dest)?;
+        wipe(&mut dest);
+    });
+
+    watching.none_left("upcoming_backwards, what it handed back dropped")?;
+
+    Ok(())
+}
+
+// ============================================================================
 // yield_over
 // ============================================================================
 
