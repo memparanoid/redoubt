@@ -123,6 +123,28 @@ fn test_a_piece_kept_is_as_wide_as_the_piece() -> Result<(), Reason> {
     Ok(())
 }
 
+/// A piece kept in two places is weighed once: the second copy adds less than
+/// a piece is worth, and the first is still far past chance.
+#[redoubt_forensics_macros::test]
+fn test_a_piece_kept_in_two_places_is_weighed_once() -> Result<(), Reason> {
+    alone!();
+
+    let mut watch = watching(&SECRET)?;
+
+    let kept = core::hint::black_box(SECRET[8..24].to_vec());
+    let once = photograph(&mut watch)?;
+
+    let again = core::hint::black_box(SECRET[8..24].to_vec());
+    let twice = photograph(&mut watch)?;
+
+    assert!(once.score >= LEAK, "{once}");
+    assert!(twice.score < once.score + LEAK, "{once}\n{twice}");
+
+    drop(core::hint::black_box((kept, again)));
+
+    Ok(())
+}
+
 /// A wider piece is worth more than a narrower one, which is the whole point of
 /// weighing rather than counting.
 #[redoubt_forensics_macros::test]
@@ -260,6 +282,27 @@ fn test_the_difference_shows_nothing_for_an_operation_that_kept_nothing() -> Res
     let change = after.against(&before);
 
     assert_eq!(change.score, 0, "{before}\n{after}\n{change}");
+
+    Ok(())
+}
+
+/// One piece too short to be evidence, copied into twenty places, is still one
+/// accident: the copies are one value kept in many buffers, not twenty values.
+#[redoubt_forensics_macros::test]
+fn test_the_difference_is_noise_for_one_short_piece_copied_twenty_times() -> Result<(), Reason> {
+    alone!();
+
+    let mut watch = watching(&SECRET)?;
+    let before = photograph(&mut watch)?;
+
+    let copies = core::hint::black_box([&SECRET[8..12], &[0_u8; 4]].concat().repeat(20));
+    let after = photograph(&mut watch)?;
+    let change = after.against(&before);
+
+    assert!(after.widest >= 4, "the copies are not there: {after}");
+    assert!(change.is_noise(), "{before}\n{after}\n{change}");
+
+    drop(core::hint::black_box(copies));
 
     Ok(())
 }

@@ -45,7 +45,11 @@
 //! ```
 //!
 //! where `t` is the average number of successors a byte has in the table. The
-//! score is that, summed over every run, and never below zero.
+//! score is that, summed over every distinct stretch of the secret, and never
+//! below zero. A stretch is told apart by where it begins in the secret, and
+//! weighed at the widest read back from there: one value kept in twenty
+//! buffers is twenty runs and one stretch, and weighed twenty times it would
+//! be one accident scored as twenty.
 //!
 //! Which means the floor moves by itself. A thirty-two byte secret has about
 //! one successor per byte, so each step is worth eight bits and runs stop being
@@ -119,6 +123,7 @@ pub(crate) fn runs(state: &mut ForensicState, subject: &Subject) -> Result<(), R
         next,
         seen,
         widths,
+        starts,
         tail,
         lens,
         result,
@@ -132,6 +137,7 @@ pub(crate) fn runs(state: &mut ForensicState, subject: &Subject) -> Result<(), R
 
     // One block serves every photograph, so the last one's answer goes first.
     widths[..total + many].fill(0);
+    starts[..total].fill(0);
     result.fill(0);
 
     let mut at = 0;
@@ -160,6 +166,7 @@ pub(crate) fn runs(state: &mut ForensicState, subject: &Subject) -> Result<(), R
         next,
         seen,
         widths,
+        starts,
         tail,
         lens,
         run: [0; NEEDLES],
@@ -172,13 +179,12 @@ pub(crate) fn runs(state: &mut ForensicState, subject: &Subject) -> Result<(), R
         walk.step(window, breaks);
     });
 
-    let mut from = 0;
+    let (mut at, mut from) = (0, 0);
 
     for (one, &width) in of.iter().enumerate() {
         let width = width as usize;
         let step = density(&walk.next[one * NEXT..(one + 1) * NEXT]);
 
-        let mut score = 0_u64;
         let mut widest = 0_u64;
         let mut closed = 0_u64;
 
@@ -189,17 +195,16 @@ pub(crate) fn runs(state: &mut ForensicState, subject: &Subject) -> Result<(), R
 
             closed += count;
             widest = width as u64;
-
-            score += worth(width as u64, step, swept).saturating_mul(count);
         }
 
         let answer = &mut result[EACH * one..EACH * (one + 1)];
 
         answer[FOUND] = u64::from(walk.whole[one]);
-        answer[SCORE] = score;
+        answer[SCORE] = weigh(&walk.starts[at..at + width], step, swept);
         answer[WIDEST] = widest;
         answer[RUNS] = closed;
 
+        at += width;
         from += width + 1;
     }
 
@@ -216,6 +221,7 @@ pub(crate) struct Walk<'a> {
     pub(crate) next: &'a [u8],
     pub(crate) seen: &'a [u8],
     pub(crate) widths: &'a mut [u64],
+    pub(crate) starts: &'a mut [u64],
     pub(crate) tail: &'a mut [u8],
     pub(crate) lens: &'a mut [u16],
     pub(crate) run: [usize; NEEDLES],
@@ -245,6 +251,7 @@ impl Walk<'_> {
                         &self.needles[at..at + width],
                         &mut self.lens[..width],
                         &mut self.widths[from..=from + width],
+                        &mut self.starts[at..at + width],
                     );
 
                     self.run[one] =
@@ -276,6 +283,7 @@ impl Walk<'_> {
                     &self.needles[at..at + width],
                     &mut self.lens[..width],
                     &mut self.widths[from..=from + width],
+                    &mut self.starts[at..at + width],
                 );
                 self.run[one] = 0;
 
@@ -284,6 +292,16 @@ impl Walk<'_> {
             }
         }
     }
+}
+
+/// What one needle's distinct stretches are worth together: each place a
+/// stretch of it begins, weighed once at the widest stretch read back from
+/// there.
+pub(crate) fn weigh(starts: &[u64], step: u64, swept: u64) -> u64 {
+    starts
+        .iter()
+        .map(|&width| worth(width, step, swept))
+        .fold(0, u64::saturating_add)
 }
 
 /// What a run of that width is worth, in whole bits of surprise.
@@ -367,8 +385,29 @@ pub(crate) fn close(run: usize, widths: &mut [u64]) {
     widths[run.min(MOST - 1)] += 1;
 }
 
-/// A run over: read back, tallied at the width it verifies to, and whether
-/// that width was the whole secret.
+/// What a run reads back to.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Piece {
+    /// A run of two bytes or fewer: a stretch of the secret by construction,
+    /// never read back, so it sits nowhere in particular.
+    Unread(usize),
+    /// The widest stretch of the secret in a run, and where in the secret that
+    /// stretch begins.
+    Read { width: usize, start: usize },
+}
+
+impl Piece {
+    /// How many bytes of the secret it is.
+    pub(crate) fn width(self) -> usize {
+        match self {
+            Self::Unread(width) | Self::Read { width, .. } => width,
+        }
+    }
+}
+
+/// A run over: read back, tallied at the width it verifies to, kept as the
+/// widest stretch seen where it begins in the secret, and whether that width
+/// was the whole secret.
 pub(crate) fn settle(
     run: usize,
     tail: &[u8],
@@ -376,15 +415,22 @@ pub(crate) fn settle(
     secret: &[u8],
     lens: &mut [u16],
     widths: &mut [u64],
+    starts: &mut [u64],
 ) -> bool {
     let real = piece(run, tail, through, secret, lens);
 
-    close(real, widths);
+    close(real.width(), widths);
 
-    real == secret.len()
+    match real {
+        Piece::Unread(_) => {}
+        Piece::Read { width, start } => starts[start] = starts[start].max(width as u64),
+    }
+
+    real.width() == secret.len()
 }
 
-/// The widest stretch of the secret inside a run, read back out of the ring.
+/// The widest stretch of the secret inside a run, read back out of the ring,
+/// and where in the secret it begins.
 ///
 /// A run of one is a byte the secret has and a run of two is a pair it has,
 /// so up to two the run is a stretch of the secret by construction. Past that
@@ -405,9 +451,9 @@ pub(crate) fn piece(
     through: usize,
     secret: &[u8],
     lens: &mut [u16],
-) -> usize {
+) -> Piece {
     if run <= 2 {
-        return run;
+        return Piece::Unread(run);
     }
 
     let width = run.min(tail.len());
@@ -415,7 +461,12 @@ pub(crate) fn piece(
     let first = byte(0);
 
     if (1..width).all(|k| byte(k) == first) {
-        return stretch(secret, first).min(width);
+        let (longest, start) = stretch(secret, first);
+
+        return Piece::Read {
+            width: longest.min(width),
+            start,
+        };
     }
 
     // `lens[j]` is how far a stretch of the secret ending at `j` matches the
@@ -424,6 +475,7 @@ pub(crate) fn piece(
     lens.fill(0);
 
     let mut widest = 0;
+    let mut start = 0;
 
     for k in 0..width {
         let byte = byte(k);
@@ -435,7 +487,10 @@ pub(crate) fn piece(
                 0
             };
 
-            widest = widest.max(usize::from(lens[j]));
+            if usize::from(lens[j]) > widest {
+                widest = usize::from(lens[j]);
+                start = j + 1 - widest;
+            }
         }
 
         if widest == secret.len() {
@@ -443,20 +498,29 @@ pub(crate) fn piece(
         }
     }
 
-    widest
+    Piece::Read {
+        width: widest,
+        start,
+    }
 }
 
-/// How many of that byte the secret has in a row, at most.
-pub(crate) fn stretch(secret: &[u8], byte: u8) -> usize {
+/// How many of that byte the secret has in a row, at most, and where the first
+/// row that long begins: nothing at the front for a byte it lacks.
+pub(crate) fn stretch(secret: &[u8], byte: u8) -> (usize, usize) {
     let mut longest = 0;
+    let mut start = 0;
     let mut now = 0;
 
-    for &each in secret {
+    for (at, &each) in secret.iter().enumerate() {
         now = if each == byte { now + 1 } else { 0 };
-        longest = longest.max(now);
+
+        if now > longest {
+            longest = now;
+            start = at + 1 - now;
+        }
     }
 
-    longest
+    (longest, start)
 }
 
 /// What one step of a run is worth, in bits, to ten binary places.

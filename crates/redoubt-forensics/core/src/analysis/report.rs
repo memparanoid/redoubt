@@ -32,8 +32,8 @@ pub struct Report {
     /// that reaches nowhere answers `false` to everything, and so does a clean
     /// process.
     pub found: bool,
-    /// Bits of evidence, summed over every run and floored at what the memory
-    /// would have thrown up by chance.
+    /// Bits of evidence, summed over every distinct stretch of the secret and
+    /// floored at what the memory would have thrown up by chance.
     pub score: u64,
     /// How many bytes were read to arrive at it.
     pub swept: u64,

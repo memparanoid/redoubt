@@ -28,8 +28,8 @@ use proptest::prelude::*;
 
 use crate::analysis::memory::{elsewhere, measure};
 use crate::analysis::score::{
-    NOISE, Walk, close, count, density, follows, holds, lg2, piece, runs, settle, stretch, table,
-    worth,
+    NOISE, Piece, Walk, close, count, density, follows, holds, lg2, piece, runs, settle, stretch,
+    table, weigh, worth,
 };
 use crate::analysis::state::{self, COUNT, FOUND, ForensicState, MOST, NEEDLES, NEXT, SEEN};
 use crate::errors::AnyError;
@@ -237,8 +237,8 @@ fn test_runs_answers_for_each_needle_on_its_own() -> Result<(), AnyError> {
 // ============================================================================
 
 /// Every needle walked over the same windows: what each tallied at each width,
-/// and whether it was there whole.
-fn walked(needles: &[&[u8]], windows: &[(&[u8], bool)]) -> Vec<(Vec<u64>, bool)> {
+/// the widest stretch kept at each place in it, and whether it was there whole.
+fn walked(needles: &[&[u8]], windows: &[(&[u8], bool)]) -> Vec<(Vec<u64>, Vec<u64>, bool)> {
     let joined = needles.concat();
     let of: Vec<u64> = needles.iter().map(|needle| needle.len() as u64).collect();
 
@@ -254,6 +254,7 @@ fn walked(needles: &[&[u8]], windows: &[(&[u8], bool)]) -> Vec<(Vec<u64>, bool)>
     }
 
     let mut widths = vec![0_u64; joined.len() + needles.len()];
+    let mut starts = vec![0_u64; joined.len()];
     let mut tail = vec![0_u8; MOST];
     let mut lens = vec![0_u16; MOST];
 
@@ -263,6 +264,7 @@ fn walked(needles: &[&[u8]], windows: &[(&[u8], bool)]) -> Vec<(Vec<u64>, bool)>
         next: &next,
         seen: &seen,
         widths: &mut widths,
+        starts: &mut starts,
         tail: &mut tail,
         lens: &mut lens,
         run: [0; NEEDLES],
@@ -276,17 +278,19 @@ fn walked(needles: &[&[u8]], windows: &[(&[u8], bool)]) -> Vec<(Vec<u64>, bool)>
     }
 
     let whole = walk.whole;
-    let mut from = 0;
+    let (mut at, mut from) = (0, 0);
 
     needles
         .iter()
         .enumerate()
         .map(|(one, needle)| {
             let tally = widths[from..=from + needle.len()].to_vec();
+            let kept = starts[at..at + needle.len()].to_vec();
 
+            at += needle.len();
             from += needle.len() + 1;
 
-            (tally, whole[one])
+            (tally, kept, whole[one])
         })
         .collect()
 }
@@ -324,7 +328,7 @@ fn test_step_tallies_a_needle_the_same_whatever_needles_walk_beside_it() {
     let alone = walked(&[&SECRET], &windows);
     let beside = walked(&[&rotated, inside, &SECRET, &repeated, &HELD], &windows);
 
-    assert!(alone[0].1, "the memory holds the secret whole");
+    assert!(alone[0].2, "the memory holds the secret whole");
     assert_eq!(beside[2], alone[0]);
 
     for (one, needle) in [&rotated[..], inside, &repeated, &HELD]
@@ -353,9 +357,90 @@ fn test_step_finds_each_needle_that_is_whole_and_only_those() {
 
     let walked = walked(&[&ABSENT, &SECRET, inside, &HELD], &windows);
 
-    let whole: Vec<bool> = walked.iter().map(|(_, whole)| *whole).collect();
+    let whole: Vec<bool> = walked.iter().map(|(_, _, whole)| *whole).collect();
 
     assert_eq!(whole, [false, true, true, false]);
+}
+
+/// Twenty copies of one stretch are twenty runs and one stretch: the tally of
+/// widths counts each copy, and what is kept where it begins is one width.
+#[test]
+fn test_step_keeps_one_stretch_copied_twenty_times_at_one_place() {
+    let bytes = [&SECRET[8..12], &[0_u8; 4]].concat().repeat(20);
+    let windows: [(&[u8], bool); 1] = [(&bytes, true)];
+
+    let walked = walked(&[&SECRET], &windows);
+
+    let mut kept = vec![0_u64; SECRET.len()];
+    kept[8] = 4;
+
+    assert_eq!(walked[0].0[4], 20);
+    assert_eq!(walked[0].1, kept);
+}
+
+#[test]
+fn test_step_keeps_two_distinct_stretches_each_where_it_begins() {
+    let bytes = [&SECRET[..5], &[0_u8; 4], &SECRET[16..21]].concat();
+    let windows: [(&[u8], bool); 1] = [(&bytes, true)];
+
+    let walked = walked(&[&SECRET], &windows);
+
+    let mut kept = vec![0_u64; SECRET.len()];
+    kept[0] = 5;
+    kept[16] = 5;
+
+    assert_eq!(walked[0].0[5], 2);
+    assert_eq!(walked[0].1, kept);
+}
+
+/// The whole secret twice is found, and kept once, at its front.
+#[test]
+fn test_step_finds_a_whole_copy_kept_twice_and_keeps_it_once() {
+    let bytes = [&SECRET[..], &[0_u8; 4], &SECRET[..]].concat();
+    let windows: [(&[u8], bool); 1] = [(&bytes, true)];
+
+    let walked = walked(&[&SECRET], &windows);
+
+    let mut kept = vec![0_u64; SECRET.len()];
+    kept[0] = 32;
+
+    assert!(walked[0].2, "the memory holds the secret whole");
+    assert_eq!(walked[0].0[32], 2);
+    assert_eq!(walked[0].1, kept);
+}
+
+// ============================================================================
+// weigh
+// ============================================================================
+
+/// Each place is weighed once, at the width kept there: five bytes of a short
+/// secret in two megabytes are eleven bits.
+#[test]
+fn test_weigh_adds_what_each_place_is_worth() {
+    let mut starts = vec![0_u64; 32];
+    starts[0] = 5;
+    starts[16] = 5;
+
+    assert_eq!(weigh(&starts, SPARSE, SWEPT), 22);
+}
+
+#[test]
+fn test_weigh_is_nothing_for_a_needle_with_nothing_kept() {
+    assert_eq!(weigh(&[0; 32], SPARSE, SWEPT), 0);
+}
+
+/// Six bytes of a short secret kept anywhere, once or in many places, are past
+/// the ceiling on their own, where five are not.
+#[test]
+fn test_weigh_puts_one_place_of_six_bytes_past_the_ceiling() {
+    let mut starts = vec![0_u64; 32];
+    starts[8] = 6;
+
+    let weighed = weigh(&starts, SPARSE, SWEPT);
+
+    assert_eq!(weighed, 19);
+    assert!(i128::from(weighed) > NOISE);
+    assert!(i128::from(worth(5, SPARSE, SWEPT)) <= NOISE);
 }
 
 // ============================================================================
@@ -759,6 +844,7 @@ fn test_settle_tallies_the_width_the_run_reads_back_to() {
     let run = [b'8'; 16];
     let tail = ring(&run, run.len());
     let mut widths = vec![0_u64; MOST];
+    let mut starts = vec![0_u64; secret.len()];
 
     let whole = settle(
         run.len(),
@@ -767,6 +853,7 @@ fn test_settle_tallies_the_width_the_run_reads_back_to() {
         secret,
         &mut lens(secret.len()),
         &mut widths,
+        &mut starts,
     );
 
     assert!(!whole);
@@ -779,6 +866,7 @@ fn test_settle_tallies_the_width_the_run_reads_back_to() {
 fn test_settle_returns_true_for_a_run_that_is_the_whole_secret() {
     let tail = ring(&SECRET, SECRET.len());
     let mut widths = vec![0_u64; MOST];
+    let mut starts = vec![0_u64; SECRET.len()];
 
     let whole = settle(
         SECRET.len(),
@@ -787,10 +875,58 @@ fn test_settle_returns_true_for_a_run_that_is_the_whole_secret() {
         &SECRET,
         &mut lens(SECRET.len()),
         &mut widths,
+        &mut starts,
     );
 
     assert!(whole);
     assert_eq!(widths[SECRET.len()], 1);
+}
+
+/// What is kept where a stretch begins is the widest read back from there: a
+/// narrower one from the same place leaves it, one from elsewhere has its own.
+#[test]
+fn test_settle_keeps_the_widest_stretch_where_it_begins() {
+    let mut widths = vec![0_u64; MOST];
+    let mut starts = vec![0_u64; SECRET.len()];
+
+    for run in [&SECRET[8..24], &SECRET[8..12], &SECRET[20..24]] {
+        settle(
+            run.len(),
+            &ring(run, run.len()),
+            run.len(),
+            &SECRET,
+            &mut lens(SECRET.len()),
+            &mut widths,
+            &mut starts,
+        );
+    }
+
+    let mut kept = vec![0_u64; SECRET.len()];
+    kept[8] = 16;
+    kept[20] = 4;
+
+    assert_eq!(starts, kept);
+}
+
+/// A run of two bytes or fewer is never read back, so it is kept nowhere.
+#[test]
+fn test_settle_keeps_nothing_for_a_run_of_two_or_less() {
+    let run = &SECRET[3..5];
+    let mut widths = vec![0_u64; MOST];
+    let mut starts = vec![0_u64; SECRET.len()];
+
+    settle(
+        run.len(),
+        &ring(run, run.len()),
+        run.len(),
+        &SECRET,
+        &mut lens(SECRET.len()),
+        &mut widths,
+        &mut starts,
+    );
+
+    assert_eq!(widths[2], 1);
+    assert_eq!(starts, vec![0_u64; SECRET.len()]);
 }
 
 // ============================================================================
@@ -806,7 +942,7 @@ fn test_piece_returns_the_width_for_a_run_of_two_or_less() {
     for run in 0..=2 {
         assert_eq!(
             piece(run, &tail, MOST, &SECRET, &mut lens(SECRET.len())),
-            run
+            Piece::Unread(run)
         );
     }
 }
@@ -818,9 +954,18 @@ fn test_piece_returns_the_stretch_for_a_run_of_one_repeated_byte() {
     let run = [b'8'; 16];
     let tail = ring(&run, run.len());
 
-    assert_eq!(piece(16, &tail, 16, b"a88b", &mut lens(4)), 2);
-    assert_eq!(piece(16, &tail, 16, b"a888b", &mut lens(5)), 3);
-    assert_eq!(piece(3, &tail, 16, b"88888", &mut lens(5)), 3);
+    assert_eq!(
+        piece(16, &tail, 16, b"a88b", &mut lens(4)),
+        Piece::Read { width: 2, start: 1 }
+    );
+    assert_eq!(
+        piece(16, &tail, 16, b"a888b", &mut lens(5)),
+        Piece::Read { width: 3, start: 1 }
+    );
+    assert_eq!(
+        piece(3, &tail, 16, b"88888", &mut lens(5)),
+        Piece::Read { width: 3, start: 0 }
+    );
 }
 
 /// A walk that turns where the secret does not is worth the widest stretch
@@ -832,7 +977,7 @@ fn test_piece_returns_the_widest_stretch_of_the_secret_a_walk_holds() {
 
     assert_eq!(
         piece(run.len(), &tail, run.len(), b"abcad", &mut lens(5)),
-        4
+        Piece::Read { width: 4, start: 0 }
     );
 }
 
@@ -848,7 +993,10 @@ fn test_piece_returns_the_widest_stretch_for_a_walk_around_a_cycle_of_words() {
 
     assert_eq!(
         piece(run.len(), &tail, run.len(), secret, &mut lens(secret.len())),
-        " the ".len()
+        Piece::Read {
+            width: " the ".len(),
+            start: 30
+        }
     );
 }
 
@@ -866,7 +1014,10 @@ fn test_piece_returns_the_width_of_a_run_that_is_a_stretch_of_the_secret() {
             &SECRET,
             &mut lens(SECRET.len())
         ),
-        16
+        Piece::Read {
+            width: 16,
+            start: 8
+        }
     );
 }
 
@@ -879,7 +1030,10 @@ fn test_piece_reads_a_run_that_wraps_around_the_ring() {
 
     assert_eq!(
         piece(run.len(), &tail, through, &SECRET, &mut lens(SECRET.len())),
-        16
+        Piece::Read {
+            width: 16,
+            start: 8
+        }
     );
 }
 
@@ -903,7 +1057,7 @@ fn test_piece_reads_only_the_last_most_bytes_of_a_wider_run() {
 
     assert_eq!(
         piece(run.len(), &tail, run.len(), secret, &mut lens(secret.len())),
-        3
+        Piece::Read { width: 3, start: 4 }
     );
 }
 
@@ -920,7 +1074,10 @@ fn test_piece_returns_the_whole_width_for_a_run_that_is_the_secret() {
             &SECRET,
             &mut lens(SECRET.len())
         ),
-        SECRET.len()
+        Piece::Read {
+            width: SECRET.len(),
+            start: 0
+        }
     );
 }
 
@@ -930,14 +1087,14 @@ fn test_piece_returns_the_whole_width_for_a_run_that_is_the_secret() {
 
 #[test]
 fn test_stretch_returns_nothing_for_a_byte_the_secret_lacks() {
-    assert_eq!(stretch(b"a88b888c", b'z'), 0);
+    assert_eq!(stretch(b"a88b888c", b'z'), (0, 0));
 }
 
 /// The longest of the stretches, not the first and not their sum.
 #[test]
 fn test_stretch_returns_the_longest_stretch_of_a_byte() {
-    assert_eq!(stretch(b"a88b888c", b'8'), 3);
-    assert_eq!(stretch(b"a88b888c", b'a'), 1);
+    assert_eq!(stretch(b"a88b888c", b'8'), (3, 4));
+    assert_eq!(stretch(b"a88b888c", b'a'), (1, 0));
 }
 
 // ============================================================================

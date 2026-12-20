@@ -37,9 +37,10 @@
 //! how many places held `secret[7..19]`, and so on for all of them. That is
 //! `of * of` counters, which is thirty kilobytes for a key and eighty-seven
 //! megabytes for an RSA-4096, and it answers a question nobody asks. What is
-//! kept instead is one counter per *width*, which is linear, and a single
-//! score. The block is the same size for a thirty-two byte secret and an
-//! eight kilobyte one.
+//! kept instead is one counter per *width* and, for each place in a needle,
+//! the widest stretch that begins there, both linear, and a single score. The
+//! block is the same size for a thirty-two byte secret and an eight kilobyte
+//! one.
 //!
 //! # What is not covered, and why it does not matter
 //!
@@ -105,6 +106,9 @@ const OF: usize = NEEDLES * 8;
 /// One counter per width a run can have, from none to the whole needle, for
 /// every needle.
 const WIDTHS: usize = (ROOM + NEEDLES) * 8;
+/// For each place in each needle, the widest stretch read back that begins
+/// there: how a stretch copied into many buffers is weighed once.
+const STARTS: usize = ROOM * 8;
 /// The last bytes swept, kept so that a run can be read back when it closes.
 ///
 /// As long as the longest needle: a stretch of the secret is never wider than
@@ -127,7 +131,8 @@ const AT_OF: usize = AT_NEEDLES + ROOM;
 const AT_NEXT: usize = AT_OF + OF;
 const AT_SEEN: usize = AT_NEXT + NEEDLES * NEXT;
 const AT_WIDTHS: usize = AT_SEEN + NEEDLES * SEEN;
-const AT_TAIL: usize = AT_WIDTHS + WIDTHS;
+const AT_STARTS: usize = AT_WIDTHS + WIDTHS;
+const AT_TAIL: usize = AT_STARTS + STARTS;
 const AT_LENS: usize = AT_TAIL + TAIL;
 const AT_RESULT: usize = AT_LENS + LENS;
 // Rounded up to sixteen: the result is not a multiple of it, and the stack at
@@ -209,6 +214,9 @@ pub(crate) struct Parts<'a> {
     /// How many runs of each needle were closed at each width, needle after
     /// needle.
     pub(crate) widths: &'a mut [u64],
+    /// For each byte of each needle, end to end like the needles, the widest
+    /// stretch of it read back that begins there.
+    pub(crate) starts: &'a mut [u64],
     /// The last `MOST` bytes swept, as a ring. A run is read back out of it
     /// when it closes, wherever it began and whichever window that was in.
     pub(crate) tail: &'a mut [u8],
@@ -421,6 +429,7 @@ impl ForensicState {
                 next: slice::from_raw_parts_mut(base.add(AT_NEXT), NEEDLES * NEXT),
                 seen: slice::from_raw_parts_mut(base.add(AT_SEEN), NEEDLES * SEEN),
                 widths: slice::from_raw_parts_mut(base.add(AT_WIDTHS).cast(), ROOM + NEEDLES),
+                starts: slice::from_raw_parts_mut(base.add(AT_STARTS).cast(), ROOM),
                 tail: slice::from_raw_parts_mut(base.add(AT_TAIL), TAIL),
                 lens: slice::from_raw_parts_mut(base.add(AT_LENS).cast(), MOST),
                 result: slice::from_raw_parts_mut(base.add(AT_RESULT).cast(), SHIPPED),
