@@ -35,7 +35,7 @@
 //! Written by hand, in `Cargo.toml`:
 //! ```toml
 //! [dependencies]
-//! redoubt = "0.1.0-rc.27"
+//! redoubt = "0.1.0-rc.28"
 //! ```
 //!
 //! # Quick Start
