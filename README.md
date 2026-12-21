@@ -39,7 +39,7 @@ cargo add redoubt
 Written by hand, in `Cargo.toml`:
 ```toml
 [dependencies]
-redoubt = "0.1.0-rc.26"
+redoubt = "0.1.0-rc.27"
 ```
 
 ## Quick Start
