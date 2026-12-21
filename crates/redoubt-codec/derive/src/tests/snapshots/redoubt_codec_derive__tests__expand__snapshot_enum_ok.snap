@@ -1,5 +1,6 @@
 ---
 source: crates/redoubt-codec/derive/src/tests/expand.rs
+assertion_line: 165
 expression: expanded(derive_input)?
 ---
 impl redoubt_codec_core::BytesRequired for Choice {
@@ -55,7 +56,7 @@ impl redoubt_codec_core::Encode for Choice {
         &mut self,
         buf: &mut redoubt_codec_core::RedoubtCodecBuffer,
     ) -> Result<(), redoubt_codec_core::EncodeError> {
-        match self {
+        let encode_attempt = match self {
             Self::Alpha => {
                 let mut tag: u8 = 0;
                 let fields: [&mut dyn redoubt_codec_core::EncodeZeroize; 1] = [
@@ -101,7 +102,11 @@ impl redoubt_codec_core::Encode for Choice {
                     buf,
                 )
             }
-        }
+        };
+        redoubt_codec_core::collections::helpers::fast_zeroize_encode_zeroize(
+            redoubt_codec_core::collections::helpers::to_encode_zeroize_dyn_mut(self),
+        );
+        encode_attempt
     }
 }
 impl redoubt_codec_core::Decode for Choice {
@@ -109,65 +114,77 @@ impl redoubt_codec_core::Decode for Choice {
         &mut self,
         buf: &mut &mut [u8],
     ) -> Result<(), redoubt_codec_core::DecodeError> {
-        let mut tag: u8 = 0;
-        let tag_field: [&mut dyn redoubt_codec_core::DecodeZeroize; 1] = [
-            redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(&mut tag),
-        ];
-        redoubt_codec_core::collections::helpers::decode_fields(
-            tag_field.into_iter(),
-            buf,
-        )?;
-        redoubt_codec_core::collections::helpers::fast_zeroize_decode_zeroize(
-            redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(self),
-        );
-        *self = if tag == (0) {
-            Self::Alpha
-        } else if tag == (1) {
-            Self::Beta(Default::default(), Default::default())
-        } else if tag == (2) {
-            Self::Gamma {
-                key: Default::default(),
-                count: Default::default(),
-                id: Default::default(),
+        let decode_attempt = (|| -> Result<(), redoubt_codec_core::DecodeError> {
+            let mut tag: u8 = 0;
+            let tag_field: [&mut dyn redoubt_codec_core::DecodeZeroize; 1] = [
+                redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
+                    &mut tag,
+                ),
+            ];
+            redoubt_codec_core::collections::helpers::decode_fields(
+                tag_field.into_iter(),
+                buf,
+            )?;
+            redoubt_codec_core::collections::helpers::fast_zeroize_decode_zeroize(
+                redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(self),
+            );
+            *self = if tag == (0) {
+                Self::Alpha
+            } else if tag == (1) {
+                Self::Beta(Default::default(), Default::default())
+            } else if tag == (2) {
+                Self::Gamma {
+                    key: Default::default(),
+                    count: Default::default(),
+                    id: Default::default(),
+                }
+            } else {
+                return Err(redoubt_codec_core::DecodeError::UnknownTag {
+                    tag: u64::from(tag),
+                });
+            };
+            match self {
+                Self::Alpha => {
+                    let fields: [&mut dyn redoubt_codec_core::DecodeZeroize; 0] = [];
+                    redoubt_codec_core::collections::helpers::decode_fields(
+                        fields.into_iter(),
+                        buf,
+                    )
+                }
+                Self::Beta(field_0, _) => {
+                    let fields: [&mut dyn redoubt_codec_core::DecodeZeroize; 1] = [
+                        redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
+                            field_0,
+                        ),
+                    ];
+                    redoubt_codec_core::collections::helpers::decode_fields(
+                        fields.into_iter(),
+                        buf,
+                    )
+                }
+                Self::Gamma { key: field_0, count: _, id: field_2 } => {
+                    let fields: [&mut dyn redoubt_codec_core::DecodeZeroize; 2] = [
+                        redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
+                            field_0,
+                        ),
+                        redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
+                            field_2,
+                        ),
+                    ];
+                    redoubt_codec_core::collections::helpers::decode_fields(
+                        fields.into_iter(),
+                        buf,
+                    )
+                }
             }
-        } else {
-            return Err(redoubt_codec_core::DecodeError::UnknownTag {
-                tag: u64::from(tag),
-            });
-        };
-        match self {
-            Self::Alpha => {
-                let fields: [&mut dyn redoubt_codec_core::DecodeZeroize; 0] = [];
-                redoubt_codec_core::collections::helpers::decode_fields(
-                    fields.into_iter(),
-                    buf,
-                )
-            }
-            Self::Beta(field_0, _) => {
-                let fields: [&mut dyn redoubt_codec_core::DecodeZeroize; 1] = [
+        })();
+        decode_attempt
+            .inspect_err(|_| {
+                redoubt_codec_core::collections::helpers::fast_zeroize_decode_zeroize(
                     redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
-                        field_0,
+                        self,
                     ),
-                ];
-                redoubt_codec_core::collections::helpers::decode_fields(
-                    fields.into_iter(),
-                    buf,
                 )
-            }
-            Self::Gamma { key: field_0, count: _, id: field_2 } => {
-                let fields: [&mut dyn redoubt_codec_core::DecodeZeroize; 2] = [
-                    redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
-                        field_0,
-                    ),
-                    redoubt_codec_core::collections::helpers::to_decode_zeroize_dyn_mut(
-                        field_2,
-                    ),
-                ];
-                redoubt_codec_core::collections::helpers::decode_fields(
-                    fields.into_iter(),
-                    buf,
-                )
-            }
-        }
+            })
     }
 }

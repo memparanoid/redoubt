@@ -144,6 +144,11 @@ pub fn fast_zeroize_decode_zeroize(x: &mut dyn DecodeZeroize) {
     x.fast_zeroize();
 }
 
+#[inline(always)]
+pub fn fast_zeroize_encode_zeroize(x: &mut dyn EncodeZeroize) {
+    x.fast_zeroize();
+}
+
 /// Sum bytes required from an iterator of `&dyn BytesRequired`.
 #[inline(always)]
 pub fn bytes_required_sum<'a>(

@@ -5,9 +5,12 @@
 use rstest::rstest;
 
 use redoubt_alloc::RedoubtArray;
-use redoubt_codec_core::{BytesRequired, Decode, DecodeError, Encode, RedoubtCodecBuffer};
+use redoubt_codec_core::{
+    BytesRequired, Decode, DecodeBufferError, DecodeError, Encode, EncodeError, RedoubtCodecBuffer,
+    RedoubtCodecBufferError,
+};
 use redoubt_codec_derive::RedoubtCodec;
-use redoubt_zero::{RedoubtZero, ZeroizationProbe};
+use redoubt_zero::{FastZeroizable, RedoubtZero, ZeroizationProbe};
 
 #[repr(u8)]
 #[derive(RedoubtCodec, RedoubtZero, Clone, Debug, PartialEq)]
@@ -30,6 +33,40 @@ enum Private {
 enum Counted {
     Empty = 0,
     Held([u8; 16], #[codec(default)] u64) = 1,
+}
+
+/// Pristine or holding bytes, emptied back to pristine by a `FastZeroizable` of its own.
+#[repr(u8)]
+#[derive(RedoubtCodec)]
+enum Held {
+    Pristine = 0,
+    Holding(RedoubtArray<u8, 32>) = 1,
+}
+
+impl FastZeroizable for Held {
+    fn fast_zeroize(&mut self) {
+        match self {
+            Self::Pristine => {}
+            Self::Holding(bytes) => bytes.fast_zeroize(),
+        }
+
+        *self = Self::Pristine;
+    }
+}
+
+impl ZeroizationProbe for Held {
+    fn is_zeroized(&self) -> bool {
+        matches!(self, Self::Pristine)
+    }
+}
+
+#[derive(RedoubtCodec, RedoubtZero)]
+struct Holder {
+    held: Held,
+}
+
+fn holding() -> Held {
+    Held::Holding(RedoubtArray::from_mut_array(&mut [0x5A; 32]))
 }
 
 fn encode(
@@ -138,4 +175,98 @@ fn test_an_unknown_tag_is_refused() -> Result<(), Box<dyn std::error::Error>> {
     assert!(decoded.is_zeroized());
 
     Ok(())
+}
+
+#[test]
+fn test_an_enum_encoded_is_emptied_by_its_own_fast_zeroize()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut held = holding();
+
+    encode(&mut held)?;
+
+    assert!(matches!(held, Held::Pristine));
+
+    Ok(())
+}
+
+#[test]
+fn test_an_enum_whose_encode_fails_is_emptied_by_its_own_fast_zeroize() {
+    let mut held = holding();
+    let mut buf = RedoubtCodecBuffer::with_capacity(1);
+
+    let refused = held.encode_into(&mut buf);
+
+    assert!(matches!(
+        refused,
+        Err(EncodeError::RedoubtCodecBufferError(
+            RedoubtCodecBufferError::CapacityExceeded
+        ))
+    ));
+    assert!(matches!(held, Held::Pristine));
+}
+
+#[test]
+fn test_an_enum_whose_decode_is_refused_is_emptied_by_its_own_fast_zeroize() {
+    let mut wire = [1_u8];
+    let mut held = holding();
+
+    let refused = held.decode_from(&mut wire.as_mut_slice());
+
+    assert_eq!(refused, Err(DecodeError::PreconditionViolated));
+    assert!(matches!(held, Held::Pristine));
+}
+
+#[test]
+fn test_an_enum_whose_tag_is_cut_short_is_emptied_by_its_own_fast_zeroize() {
+    let mut wire: [u8; 0] = [];
+    let mut held = holding();
+
+    let refused = held.decode_from(&mut wire.as_mut_slice());
+
+    assert_eq!(
+        refused,
+        Err(DecodeError::DecodeBufferError(
+            DecodeBufferError::OutOfBounds
+        ))
+    );
+    assert!(matches!(held, Held::Pristine));
+}
+
+#[test]
+fn test_an_enum_encoded_inside_a_struct_is_emptied_by_its_own_fast_zeroize()
+-> Result<(), Box<dyn std::error::Error>> {
+    let mut holder = Holder { held: holding() };
+
+    encode(&mut holder)?;
+
+    assert!(matches!(holder.held, Held::Pristine));
+
+    Ok(())
+}
+
+#[test]
+fn test_an_enum_whose_encode_fails_inside_a_struct_is_emptied_by_its_own_fast_zeroize() {
+    let mut holder = Holder { held: holding() };
+    let mut buf = RedoubtCodecBuffer::with_capacity(1);
+
+    let refused = holder.encode_into(&mut buf);
+
+    assert!(matches!(
+        refused,
+        Err(EncodeError::RedoubtCodecBufferError(
+            RedoubtCodecBufferError::CapacityExceeded
+        ))
+    ));
+    assert!(matches!(holder.held, Held::Pristine));
+}
+
+#[test]
+fn test_an_enum_whose_decode_is_refused_inside_a_struct_is_emptied_by_its_own_fast_zeroize() {
+    let mut wire = [1_u8];
+    let mut holder = Holder { held: holding() };
+
+    let refused = holder.decode_from(&mut wire.as_mut_slice());
+
+    assert_eq!(refused, Err(DecodeError::PreconditionViolated));
+    assert!(matches!(holder.held, Held::Pristine));
 }

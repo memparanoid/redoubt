@@ -251,32 +251,48 @@ fn expand_enum(
 
         impl #impl_generics #root::Encode for #enum_name #ty_generics #where_clause {
             fn encode_into(&mut self, buf: &mut #root::RedoubtCodecBuffer) -> Result<(), #root::EncodeError> {
-                match self {
+                let encode_attempt = match self {
                     #( #encode_arms )*
-                }
+                };
+
+                // The variant is no field: the enum empties itself, whether the encode failed or not.
+                #root::collections::helpers::fast_zeroize_encode_zeroize(
+                    #root::collections::helpers::to_encode_zeroize_dyn_mut(self),
+                );
+
+                encode_attempt
             }
         }
 
         impl #impl_generics #root::Decode for #enum_name #ty_generics #where_clause {
             fn decode_from(&mut self, buf: &mut &mut [u8]) -> Result<(), #root::DecodeError> {
-                let mut tag: #repr = 0;
-                let tag_field: [&mut dyn #root::DecodeZeroize; 1] = [
-                    #root::collections::helpers::to_decode_zeroize_dyn_mut(&mut tag),
-                ];
+                let decode_attempt = (|| -> Result<(), #root::DecodeError> {
+                    let mut tag: #repr = 0;
+                    let tag_field: [&mut dyn #root::DecodeZeroize; 1] = [
+                        #root::collections::helpers::to_decode_zeroize_dyn_mut(&mut tag),
+                    ];
 
-                #root::collections::helpers::decode_fields(tag_field.into_iter(), buf)?;
+                    #root::collections::helpers::decode_fields(tag_field.into_iter(), buf)?;
 
-                #root::collections::helpers::fast_zeroize_decode_zeroize(
-                    #root::collections::helpers::to_decode_zeroize_dyn_mut(self),
-                );
+                    #root::collections::helpers::fast_zeroize_decode_zeroize(
+                        #root::collections::helpers::to_decode_zeroize_dyn_mut(self),
+                    );
 
-                *self = #( #decode_variants else )* {
-                    return Err(#root::DecodeError::UnknownTag { tag: u64::from(tag) });
-                };
+                    *self = #( #decode_variants else )* {
+                        return Err(#root::DecodeError::UnknownTag { tag: u64::from(tag) });
+                    };
 
-                match self {
-                    #( #decode_arms )*
-                }
+                    match self {
+                        #( #decode_arms )*
+                    }
+                })();
+
+                // The variant is no field: a refused enum empties itself, its tag cut short included.
+                decode_attempt.inspect_err(|_| {
+                    #root::collections::helpers::fast_zeroize_decode_zeroize(
+                        #root::collections::helpers::to_decode_zeroize_dyn_mut(self),
+                    )
+                })
             }
         }
     })
