@@ -28,7 +28,7 @@ where
         [&mut self.value, &mut self.count]
     }
 }
-impl redoubt_vault_core::EncryptStruct<2> for Container<T>
+impl<T> redoubt_vault_core::EncryptStruct<2> for Container<T>
 where
     T: redoubt_codec::BytesRequired + redoubt_codec::Encode + redoubt_codec::Decode,
 {
@@ -48,7 +48,7 @@ where
         )
     }
 }
-impl redoubt_vault_core::DecryptStruct<2> for Container<T>
+impl<T> redoubt_vault_core::DecryptStruct<2> for Container<T>
 where
     T: redoubt_codec::BytesRequired + redoubt_codec::Encode + redoubt_codec::Decode,
 {
@@ -71,10 +71,16 @@ where
     }
 }
 #[derive(redoubt_zero::RedoubtZero)]
-pub struct ContainerBox {
-    inner: redoubt_vault_core::CipherBox<Container, 2>,
+pub struct ContainerBox<T>
+where
+    T: redoubt_codec::BytesRequired + redoubt_codec::Encode + redoubt_codec::Decode,
+{
+    inner: redoubt_vault_core::CipherBox<Container<T>, 2>,
 }
-impl ContainerBox {
+impl<T> ContainerBox<T>
+where
+    T: redoubt_codec::BytesRequired + redoubt_codec::Encode + redoubt_codec::Decode,
+{
     #[inline(always)]
     pub fn new() -> Self {
         Self {
@@ -87,7 +93,7 @@ impl ContainerBox {
         f: F,
     ) -> Result<redoubt_zero::ZeroizingGuard<R>, redoubt_vault_core::CipherBoxError>
     where
-        F: FnMut(&Container) -> Result<R, redoubt_vault_core::CipherBoxError>,
+        F: FnMut(&Container<T>) -> Result<R, redoubt_vault_core::CipherBoxError>,
         R: Default + redoubt_zero::FastZeroizable + redoubt_zero::ZeroizationProbe,
     {
         self.inner.open(f)
@@ -98,7 +104,7 @@ impl ContainerBox {
         f: F,
     ) -> Result<redoubt_zero::ZeroizingGuard<R>, redoubt_vault_core::CipherBoxError>
     where
-        F: FnMut(&mut Container) -> Result<R, redoubt_vault_core::CipherBoxError>,
+        F: FnMut(&mut Container<T>) -> Result<R, redoubt_vault_core::CipherBoxError>,
         R: Default + redoubt_zero::FastZeroizable + redoubt_zero::ZeroizationProbe,
     {
         self.inner.open_mut(f)
@@ -160,7 +166,10 @@ impl ContainerBox {
         self.inner.open_field_mut::<u64, 1, F, R, redoubt_vault_core::CipherBoxError>(f)
     }
 }
-impl Default for ContainerBox {
+impl<T> Default for ContainerBox<T>
+where
+    T: redoubt_codec::BytesRequired + redoubt_codec::Encode + redoubt_codec::Decode,
+{
     fn default() -> Self {
         Self::new()
     }

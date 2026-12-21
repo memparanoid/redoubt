@@ -486,7 +486,7 @@ fn expand(
         }
 
         // Implement EncryptStruct
-        impl #root::EncryptStruct<#num_fields_lit> for #struct_name #ty_generics #where_clause {
+        impl #impl_generics #root::EncryptStruct<#num_fields_lit> for #struct_name #ty_generics #where_clause {
             fn encrypt_into(
                 &mut self,
                 aead: &mut #redoubt_aead_root::Aead,
@@ -505,7 +505,7 @@ fn expand(
         }
 
         // Implement DecryptStruct
-        impl #root::DecryptStruct<#num_fields_lit> for #struct_name #ty_generics #where_clause {
+        impl #impl_generics #root::DecryptStruct<#num_fields_lit> for #struct_name #ty_generics #where_clause {
             fn decrypt_from(
                 &mut self,
                 aead: &#redoubt_aead_root::Aead,
@@ -530,12 +530,12 @@ fn expand(
 
         // Generate wrapper struct
         #[derive(#redoubt_zero_root::RedoubtZero)]
-        pub struct #wrapper_name {
-            inner: #root::CipherBox<#struct_name, #num_fields_lit>,
+        pub struct #wrapper_name #impl_generics #where_clause {
+            inner: #root::CipherBox<#struct_name #ty_generics, #num_fields_lit>,
             #failure_counter_field
         }
 
-        impl #wrapper_name {
+        impl #impl_generics #wrapper_name #ty_generics #where_clause {
             #[inline(always)]
             pub fn new() -> Self {
                 Self {
@@ -547,7 +547,7 @@ fn expand(
             #[inline(always)]
             pub fn open<F, R>(&self, f: F) -> Result<#redoubt_zero_root::ZeroizingGuard<R>, #error_type>
             where
-                F: FnMut(&#struct_name) -> Result<R, #error_type>,
+                F: FnMut(&#struct_name #ty_generics) -> Result<R, #error_type>,
                 R: Default + #redoubt_zero_root::FastZeroizable + #redoubt_zero_root::ZeroizationProbe,
             {
                 #failure_check
@@ -557,7 +557,7 @@ fn expand(
             #[inline(always)]
             pub fn open_mut<F, R>(&mut self, f: F) -> Result<#redoubt_zero_root::ZeroizingGuard<R>, #error_type>
             where
-                F: FnMut(&mut #struct_name) -> Result<R, #error_type>,
+                F: FnMut(&mut #struct_name #ty_generics) -> Result<R, #error_type>,
                 R: Default + #redoubt_zero_root::FastZeroizable + #redoubt_zero_root::ZeroizationProbe,
             {
                 #failure_check
@@ -573,7 +573,7 @@ fn expand(
             #( #open_mut_methods )*
         }
 
-        impl Default for #wrapper_name {
+        impl #impl_generics Default for #wrapper_name #ty_generics #where_clause {
             fn default() -> Self {
                 Self::new()
             }

@@ -4,6 +4,8 @@
 
 #[cfg(test)]
 mod tests {
+    use core::marker::PhantomData;
+
     use redoubt_codec::RedoubtCodec;
     use redoubt_vault_derive::cipherbox;
     use redoubt_zero::{RedoubtZero, ZeroizationProbe, ZeroizingGuard};
@@ -193,6 +195,42 @@ mod tests {
 
         assert_eq!(*first_master_seed_byte, 0x42);
         assert_eq!(*first_encryption_key_byte, 0xAB);
+
+        Ok(())
+    }
+
+    /// What the generic struct below is over: a member it holds no value of.
+    #[derive(Default)]
+    struct Owner;
+
+    #[cipherbox(MemberSecretsCipherBox)]
+    #[derive(Default, RedoubtZero, RedoubtCodec)]
+    #[fast_zeroize(drop)]
+    struct MemberSecrets<M: Default> {
+        seed: [u8; 32],
+        pin_hash: [u8; 32],
+        #[fast_zeroize(skip)]
+        #[codec(default)]
+        member: PhantomData<M>,
+    }
+
+    #[test]
+    fn test_cipherbox_wrapper_of_a_generic_struct_keeps_what_it_is_written()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let mut cb = MemberSecretsCipherBox::<Owner>::new();
+
+        cb.open_mut(|secrets| {
+            secrets.seed = [0x42; 32];
+            secrets.pin_hash = [0xEF; 32];
+
+            Ok(())
+        })?;
+
+        let seed = cb.leak_seed()?;
+        let pin_hash = cb.leak_pin_hash()?;
+
+        assert_eq!(*seed, [0x42; 32]);
+        assert_eq!(*pin_hash, [0xEF; 32]);
 
         Ok(())
     }
