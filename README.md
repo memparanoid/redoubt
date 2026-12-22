@@ -286,6 +286,8 @@ cargo bench -p benchmarks --bench codec
 
 ## License
 
-
-
-This project is licensed under the [GNU General Public License v3.0-only](LICENSE).
+The `redoubt` crate and the rest of this workspace use the
+[GNU General Public License v3.0-only](LICENSE) with two exceptions.
+The standalone crates [redoubt-memcheck](crates/redoubt-memcheck/README.md)
+and [redoubt-metron](crates/redoubt-metron/README.md) are each available
+under the MIT License or the Apache License, Version 2.0, at your option.

@@ -1,6 +1,6 @@
 // Copyright (c) 2025-2026 Federico Hoerth <memparanoid@gmail.com>
-// SPDX-License-Identifier: GPL-3.0-only
-// See LICENSE in the repository root for full license text.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// See LICENSE-MIT and LICENSE-APACHE in the crate root.
 
 use crabgrind::memcheck::{MemState, mark_memory};
 

@@ -4,9 +4,9 @@ categories           = ["development-tools::testing", "cryptography", "no-std"]
 description          = "What Memcheck is told is secret, and what a construction declares public again"
 edition.workspace    = true
 keywords             = ["security", "constant-time", "valgrind", "memcheck", "side-channel"]
-license.workspace    = true
+license              = "MIT OR Apache-2.0"
 name                 = "redoubt-memcheck"
-readme.workspace     = true
+readme               = "README.md"
 repository.workspace = true
 version.workspace    = true
 

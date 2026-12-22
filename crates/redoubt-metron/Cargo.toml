@@ -4,9 +4,9 @@ categories           = ["development-tools::testing", "cryptography"]
 description          = "Whether code runs in constant time, told by its timings for two classes of input"
 edition.workspace    = true
 keywords             = ["security", "constant-time", "timing", "side-channel"]
-license.workspace    = true
+license              = "MIT OR Apache-2.0"
 name                 = "redoubt-metron"
-readme.workspace     = true
+readme               = "README.md"
 repository.workspace = true
 version.workspace    = true
 

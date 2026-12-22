@@ -1,6 +1,6 @@
 // Copyright (c) 2025-2026 Federico Hoerth <memparanoid@gmail.com>
-// SPDX-License-Identifier: GPL-3.0-only
-// See LICENSE in the repository root for full license text.
+// SPDX-License-Identifier: MIT OR Apache-2.0
+// See LICENSE-MIT and LICENSE-APACHE in the crate root.
 
 //! What Memcheck is told is secret, and what a construction declares public again.
 //!
@@ -10,7 +10,7 @@
 //!
 //! ## License
 //!
-//! GPL-3.0-only
+//! Licensed under MIT or Apache-2.0, at your option.
 
 #![cfg_attr(not(test), no_std)]
 #![warn(missing_docs)]
